@@ -5,7 +5,7 @@ import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { cancelInvitation, createTrip, deleteTrip, editTrip, inviteFriend, loadTrips, removeTripMember, removeJoinRequest, requestToJoin, respondToInvitation, respondToJoinRequest, type CloudTrip, type TripData, type TripForm, type Visibility } from '../lib/trips';
 import { useTheme } from './theme';
-import { Button, Card, Heading, Screen, useAppStyles } from './ui';
+import { Button, Card, Heading, ResponsiveGrid, Screen, useAppLayout, useAppStyles } from './ui';
 
 const emptyForm: TripForm = { destination: '', travel_window: null, visibility: 'private', open_to_friends: false };
 const visibilityLabels: Record<Visibility, string> = { private: 'Private', friends: 'Friends', invite_only: 'Invite only' };
@@ -15,7 +15,7 @@ function errorText(cause: unknown) {
 function Action({ label, onPress, disabled, primary = false, danger = false }: { label: string; onPress: () => void; disabled: boolean; primary?: boolean; danger?: boolean }) {
   const { theme } = useTheme();
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => ({
-    paddingVertical: 10, paddingHorizontal: 14, borderRadius: 20, backgroundColor: primary ? theme.accent : theme.background,
+    paddingVertical: 10, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 14, backgroundColor: primary ? theme.accent : theme.background,
     borderColor: primary ? theme.accent : theme.border, borderWidth: 1, opacity: pressed || disabled ? .6 : 1,
   })}><Text style={{ color: primary ? theme.onAccent : danger ? theme.danger : theme.ink, fontSize: 13, fontWeight: '700' }}>{label}</Text></Pressable>;
 }
@@ -23,6 +23,9 @@ function Action({ label, onPress, disabled, primary = false, danger = false }: {
 export default function CloudTrips({ userId, onLocal }: { userId: string; onLocal: () => void }) {
   const { theme } = useTheme();
   const styles = useAppStyles();
+  const {contentWidth, compact} = useAppLayout();
+  const split = contentWidth >= 900;
+  const [showCreate, setShowCreate] = useState(false);
   const [data, setData] = useState<TripData | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
@@ -81,7 +84,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
     if (!form.destination.trim() || busy) return;
     void act(() => editing ? editTrip(editing, userId, form) : createTrip(userId, form),
       editing ? 'Trip updated.' : 'Trip saved to your account.',
-      () => { setEditing(null); setForm(emptyForm); });
+      () => { setEditing(null); setForm(emptyForm); setShowCreate(false); });
   }
 
   function renderTrip(trip: CloudTrip, context: 'owner' | 'member' | 'discover') {
@@ -104,16 +107,22 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
       </View>
       {context !== 'discover' && <Text style={styles.subtitle}>{members.length + 1} participant{members.length ? 's' : ''}{members.length ? ' · ' + [name(trip.owner_id), ...members.map(m => name(m.user_id))].join(', ') : ''}</Text>}
       {context === 'member' && <Text style={{ color: theme.accent, fontWeight: '700' }}>You are going!</Text>}
-      {context !== 'discover' && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Action label="Open itinerary" primary disabled={busy} onPress={() => router.push({ pathname: '/itinerary/[tripId]', params: { tripId: trip.id } })} />
-        <Action label="Trip map" disabled={busy} onPress={() => router.push({ pathname: '/trip-map/[tripId]', params: { tripId: trip.id } })} />
-        <Action label="Trip budget" disabled={busy} onPress={() => router.push({ pathname: '/budget/[tripId]', params: { tripId: trip.id } })} />
-        <Action label="Find your stay" disabled={busy} onPress={() => router.push({ pathname: '/stays/[tripId]', params: { tripId: trip.id } })} />
-        <Action label="Travel album" disabled={busy} onPress={() => router.push({ pathname: '/album/[tripId]', params: { tripId: trip.id } })} />
-        <Action label="Trip checklist" disabled={busy} onPress={() => router.push({ pathname: '/checklist/[tripId]', params: { tripId: trip.id } })} />
-        <Action label="Tickets & reservations" disabled={busy} onPress={() => router.push({ pathname: '/reservations/[tripId]', params: { tripId: trip.id } })} />
-        <Action label="My documents" disabled={busy} onPress={() => router.push({ pathname: '/documents/[tripId]', params: { tripId: trip.id } })} />
-      </View>}
+      {context !== 'discover' && <ResponsiveGrid minItemWidth={compact?106:135} maxColumns={4} gap={10}>
+        {([
+          {label:'Itinerary',icon:'calendar',route:'/itinerary/[tripId]'},
+          {label:'Trip map',icon:'map',route:'/trip-map/[tripId]'},
+          {label:'Budget',icon:'pie-chart',route:'/budget/[tripId]'},
+          {label:'Stays',icon:'home',route:'/stays/[tripId]'},
+          {label:'Album',icon:'image',route:'/album/[tripId]'},
+          {label:'Checklist',icon:'check-square',route:'/checklist/[tripId]'},
+          {label:'Reservations',icon:'bookmark',route:'/reservations/[tripId]'},
+          {label:'Documents',icon:'file-text',route:'/documents/[tripId]'},
+        ] as const).map((item,index)=><Pressable key={item.route} accessibilityRole="button" disabled={busy} onPress={()=>router.push({pathname:item.route,params:{tripId:trip.id}})}
+          style={({pressed})=>({backgroundColor:index===0?theme.accentSoft:theme.background,borderColor:index===0?theme.accent:theme.border,borderWidth:1,borderRadius:theme.id==='editorial'?10:14,minHeight:78,padding:10,gap:8,justifyContent:'center',opacity:busy||pressed ? .65 : 1})}>
+          <Feather name={item.icon} size={21} color={theme.accent}/>
+          <Text style={{color:theme.ink,fontWeight:'700',fontSize:13}}>{item.label}</Text>
+        </Pressable>)}
+      </ResponsiveGrid>}
       {context === 'member' && <>
         <Action label="Leave trip" danger disabled={busy} onPress={() => setMembershipConfirm({tripId:trip.id,memberId:userId})} />
         {membershipConfirm?.tripId === trip.id && membershipConfirm.memberId === userId && <View style={{gap:8}}>
@@ -126,7 +135,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
       </>}
       {context === 'owner' && <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Action label="Edit trip" disabled={busy} onPress={() => { setEditing(trip.id); scrollRef.current?.scrollTo({ y: 0, animated: true }); setForm({ destination: trip.destination, travel_window: trip.travel_window, visibility: trip.visibility, open_to_friends: trip.open_to_friends }); }} />
+          <Action label="Edit trip" disabled={busy} onPress={() => { setEditing(trip.id); setShowCreate(true); scrollRef.current?.scrollTo({ y: 0, animated: true }); setForm({ destination: trip.destination, travel_window: trip.travel_window, visibility: trip.visibility, open_to_friends: trip.open_to_friends }); }} />
           <Action label={expanded === trip.id ? 'Hide people' : 'Manage people' + (pending.length ? ` (${pending.length})` : '')} disabled={busy} onPress={() => setExpanded(expanded === trip.id ? null : trip.id)} />
           <Action label="Delete trip" danger disabled={busy} onPress={() => setConfirm(trip.id)} />
         </View>
@@ -204,7 +213,11 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
     {error ? <Text accessibilityRole="alert" style={{ color: theme.danger }}>{error}</Text> : null}
     {notice ? <Text accessibilityRole="alert" style={{ color: theme.accent, fontWeight: '600' }}>{notice}</Text> : null}
     {loading && <ActivityIndicator color={theme.accent} />}
-    <Card>
+    {!split && owns.length>0 && editing===null && !showCreate && <Button label="+ New trip" onPress={()=>setShowCreate(true)} disabled={busy}/>}
+    <View style={{flexDirection:split?'row':'column',gap:20,alignItems:split?'flex-start':'stretch'}}>
+      {(split||owns.length===0||showCreate||editing!==null)&&<View style={split?{width:300,gap:18}:{gap:16}}>
+        {(split||owns.length===0||showCreate||editing!==null)&&
+<Card>
       <Text style={styles.cardTitle}>{editing ? 'Edit trip' : 'Create a trip'}</Text>
       <Text style={styles.label}>Destination</Text>
       <TextInput accessibilityLabel="Destination" style={styles.input} value={form.destination} onChangeText={destination => setForm(f => ({ ...f, destination }))} maxLength={100} placeholder="e.g. Seoul, South Korea" placeholderTextColor={theme.muted} />
@@ -223,8 +236,16 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
       </Pressable>}
       <Button label={working ? 'Please wait…' : editing ? 'Save changes' : 'Save trip'} onPress={save} disabled={busy || !data || !form.destination.trim()} />
       {editing !== null && <Action label="Cancel edit" disabled={working} onPress={() => { setEditing(null); setForm(emptyForm); }} />}
-    </Card>
-    <Text style={styles.cardTitle}>My trips ({owns.length})</Text>
+    </Card>}
+        {!split&&owns.length>0&&showCreate&&editing===null&&<Action label="Hide form" onPress={()=>setShowCreate(false)} disabled={working}/>}
+        {split&&<Card>
+      <Text style={styles.cardTitle}>Local drafts</Text>
+      <Text style={styles.subtitle}>Old ideas saved on this device are separate from your account. They are never published automatically.</Text>
+      <Button label="View local drafts" onPress={onLocal} disabled={working} />
+    </Card>}
+      </View>}
+      <View style={{flex:split?1:undefined,minWidth:0,gap:18}}>
+        <Text style={styles.cardTitle}>My trips ({owns.length})</Text>
     {owns.map(t => renderTrip(t, 'owner'))}
     {!loading && !owns.length && <Text style={styles.subtitle}>Your account trips appear here.</Text>}
     <Text style={styles.cardTitle}>Trips I joined ({joined.length})</Text>
@@ -233,10 +254,12 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
     <Text style={styles.cardTitle}>Friends&apos; plans &amp; invitations ({discover.length})</Text>
     {discover.map(t => renderTrip(t, 'discover'))}
     {!loading && !discover.length && <Text style={styles.subtitle}>Plans shared by your friends will appear here.</Text>}
-    <Card>
+        {!split&&<Card>
       <Text style={styles.cardTitle}>Local drafts</Text>
       <Text style={styles.subtitle}>Old ideas saved on this device are separate from your account. They are never published automatically.</Text>
       <Button label="View local drafts" onPress={onLocal} disabled={working} />
-    </Card>
+    </Card>}
+      </View>
+    </View>
   </Screen>;
 }

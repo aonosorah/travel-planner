@@ -15,20 +15,20 @@ const serif = Platform.select({ android: 'serif', ios: 'Georgia', web: 'Georgia,
 export const themes: Record<ThemeId, Theme> = {
   editorial: {
     id: 'editorial', name: 'Editorial Explorer', description: 'Warm ivory, terracotta and editorial typography.',
-    dark: false, background: '#F8EFE2', surface: '#EFE1D1', ink: '#342219', muted: '#725A4D',
-    accent: '#A7402B', onAccent: '#FFFFFF', accentSoft: '#EBD2C1', border: '#DDC9B5', danger: '#A32428',
-    radius: 18, headingFont: serif,
+    dark: false, background: '#F6F0E7', surface: '#FFF9F0', ink: '#30231B', muted: '#705D50',
+    accent: '#9D442F', onAccent: '#FFFFFF', accentSoft: '#F3E0D3', border: '#E2D2C1', danger: '#A32428',
+    radius: 13, headingFont: serif,
   },
   soft: {
     id: 'soft', name: 'Soft Social', description: 'Blush, lavender and an airy social layout.',
-    dark: false, background: '#FBF4F2', surface: '#FFFCFB', ink: '#292435', muted: '#6E6378',
-    accent: '#783CB6', onAccent: '#FFFFFF', accentSoft: '#F0DFF7', border: '#E9DCE8', danger: '#A32443',
+    dark: false, background: '#F9F4F6', surface: '#FFFFFF', ink: '#2B2638', muted: '#6D6179',
+    accent: '#713DA5', onAccent: '#FFFFFF', accentSoft: '#F0E5F9', border: '#E9DFEB', danger: '#A32443',
     radius: 26,
   },
   night: {
     id: 'night', name: 'Night Passport', description: 'Ink navy, mint accents and after-dark photography.',
-    dark: true, background: '#121725', surface: '#202736', ink: '#F6F7FB', muted: '#B6C0CF',
-    accent: '#A0F2CF', onAccent: '#10281F', accentSoft: '#263B38', border: '#364052', danger: '#FFAAAC',
+    dark: true, background: '#101622', surface: '#1B2534', ink: '#F4F6FB', muted: '#B9C5D5',
+    accent: '#A2F0CD', onAccent: '#122B23', accentSoft: '#223D3A', border: '#344354', danger: '#FFAAAC',
     radius: 22,
   },
 };

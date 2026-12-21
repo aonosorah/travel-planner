@@ -31,7 +31,7 @@ function SmallAction({ label, onPress, disabled, primary = false, destructive = 
 }) {
   const { theme } = useTheme();
   return <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} style={({ pressed }) => ({
-    borderRadius: 18, paddingHorizontal: 13, paddingVertical: 9, alignItems: 'center',
+    borderRadius: 18, paddingHorizontal: 13, paddingVertical: 9, minHeight: 44, justifyContent: 'center', alignItems: 'center',
     borderWidth: 1, borderColor: primary ? theme.accent : theme.border,
     backgroundColor: primary ? theme.accent : theme.background, opacity: disabled || pressed ? 0.6 : 1,
   })}>

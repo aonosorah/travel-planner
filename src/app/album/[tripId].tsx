@@ -5,7 +5,7 @@ import { useCallback,useRef,useState } from 'react';
 import { ActivityIndicator,Image,Pressable,Text,TextInput,View } from 'react-native';
 import { useAuth } from '../../components/auth';
 import { useTheme } from '../../components/theme';
-import { Button,Card,EmptyState,Heading,Screen,useAppStyles } from '../../components/ui';
+import { Button,Card,EmptyState,Heading,ResponsiveGrid,Screen,useAppStyles } from '../../components/ui';
 import { decodePhoto,deleteMemory,editMemory,loadAlbum,uploadMemory,type AlbumData } from '../../lib/memories';
 
 function message(cause:unknown){
@@ -13,7 +13,7 @@ function message(cause:unknown){
 }
 function Action({label,onPress,disabled=false,danger=false}:{label:string;onPress:()=>void;disabled?:boolean;danger?:boolean}){
   const {theme}=useTheme();
-  return <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} style={({pressed})=>({paddingHorizontal:13,paddingVertical:10,borderRadius:20,borderWidth:1,borderColor:theme.border,backgroundColor:theme.background,opacity:(disabled||pressed)?0.6:1})}>
+  return <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} style={({pressed})=>({paddingHorizontal:13,paddingVertical:10,minHeight:44,justifyContent:'center',borderRadius:20,borderWidth:1,borderColor:theme.border,backgroundColor:theme.background,opacity:(disabled||pressed)?0.6:1})}>
     <Text style={{fontSize:13,fontWeight:'700',color:danger?theme.danger:theme.ink}}>{label}</Text>
   </Pressable>;
 }
@@ -79,11 +79,10 @@ function Album({tripId,userId}:{tripId:string;userId:string}){
         <Action label="Cancel" disabled={working} onPress={()=>{setAsset(null);setCaption('');}}/>
       </Card>:<Button label="+ Add a photo" disabled={busy} onPress={()=>void choose()}/>}
       {!data.photos.length&&<EmptyState title="The first page is blank" description="Add a photo to start your shared travel scrapbook. JPEG, PNG or WebP up to 3 MB."/>}
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:16}}>
+      <ResponsiveGrid minItemWidth={250} maxColumns={3}>
         {data.photos.map(photo=>{
           const editable=data.isOwner||photo.author_id===userId;
-          return <View key={photo.id} style={{flexBasis:250,flexGrow:1,maxWidth:472}}>
-            <View style={{backgroundColor:theme.surface,borderWidth:1,borderColor:theme.border,borderRadius:theme.radius,padding:11,gap:12}}>
+          return <View key={photo.id} style={{backgroundColor:theme.surface,borderWidth:1,borderColor:theme.border,borderRadius:theme.radius,padding:11,gap:12}}>
               {photo.url?<Image accessibilityLabel={photo.caption??'Travel memory'} source={{uri:photo.url}} resizeMode="contain" style={{width:'100%',aspectRatio:1.15,backgroundColor:theme.background,borderRadius:8}}/>:<View style={{height:150,backgroundColor:theme.accentSoft,alignItems:'center',justifyContent:'center'}}><Text style={styles.subtitle}>Photo unavailable · refresh album</Text></View>}
               {editing===photo.id?<><TextInput accessibilityLabel="Edit caption" style={styles.input} value={editCaption} onChangeText={setEditCaption} maxLength={500} multiline/><View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}><Action label="Save caption" disabled={busy} onPress={()=>void act(()=>editMemory(tripId,photo.id,editCaption),'Caption saved.',()=>setEditing(null))}/><Action label="Cancel" disabled={working} onPress={()=>setEditing(null)}/></View></>:<>
                 <Text style={{color:theme.ink,fontSize:16,fontFamily:theme.headingFont}}>{photo.caption||'A little moment'}</Text>
@@ -93,10 +92,9 @@ function Album({tripId,userId}:{tripId:string;userId:string}){
                   {confirm===photo.id?<><Action label="Confirm removal" danger disabled={busy} onPress={()=>void act(()=>deleteMemory(tripId,photo),'Photo removed.')}/><Action label="Cancel" onPress={()=>setConfirm(null)}/></>:<Action label="Remove" danger disabled={busy} onPress={()=>setConfirm(photo.id)}/>}
                 </View>}
               </>}
-            </View>
           </View>;
         })}
-      </View>
+      </ResponsiveGrid>
     </>}
   </Screen>;
 }

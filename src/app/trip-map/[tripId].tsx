@@ -10,7 +10,7 @@ import { loadTripMap,parsePoint,savePin,searchCities,type City,type Point,type T
 
 function Action({label,onPress,disabled=false,active=false}:{label:string;onPress:()=>void;disabled?:boolean;active?:boolean}){
   const {theme}=useTheme();
-  return <Pressable accessibilityRole="button" accessibilityState={{disabled,selected:active}} onPress={onPress} disabled={disabled} style={({pressed})=>({paddingHorizontal:13,paddingVertical:10,borderRadius:20,borderWidth:1,borderColor:active?theme.accent:theme.border,backgroundColor:active?theme.accent:theme.background,opacity:disabled||pressed?0.6:1})}><Text style={{fontSize:13,fontWeight:'700',color:active?theme.onAccent:theme.ink}}>{label}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityState={{disabled,selected:active}} onPress={onPress} disabled={disabled} style={({pressed})=>({paddingHorizontal:13,paddingVertical:10,minHeight:44,justifyContent:'center',borderRadius:20,borderWidth:1,borderColor:active?theme.accent:theme.border,backgroundColor:active?theme.accent:theme.background,opacity:disabled||pressed?0.6:1})}><Text style={{fontSize:13,fontWeight:'700',color:active?theme.onAccent:theme.ink}}>{label}</Text></Pressable>;
 }
 function message(cause:unknown){return cause&&typeof cause==='object'&&'message' in cause&&typeof cause.message==='string'?cause.message:'Unable to load or save the map.';}
 export default function TripMapRoute(){

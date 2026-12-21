@@ -4,7 +4,7 @@ import { useCallback,useRef,useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useAuth } from '../components/auth';
 import { useTheme } from '../components/theme';
-import { Button, Card, EmptyState, Heading, Screen, useAppStyles } from '../components/ui';
+import { Button, Card, EmptyState, Heading, ResponsiveGrid, Screen, useAppStyles } from '../components/ui';
 import { listAlbums,type AlbumTrip } from '../lib/memories';
 
 export default function Memories(){
@@ -30,18 +30,16 @@ function Albums({userId}:{userId:string}){
     {Boolean(error)&&<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>}
     {loading&&<ActivityIndicator color={theme.accent}/>}
     {!loading&&!trips.length&&!error&&<><EmptyState title="Your first travel album" description="Create or join a trip to start collecting memories."/><Button label="Explore trips" onPress={()=>router.navigate('/trips')}/></>}
-    <View style={{flexDirection:'row',flexWrap:'wrap',gap:14}}>
-      {trips.map(trip=><View key={trip.id} style={{flexGrow:1,flexBasis:250,maxWidth:475}}>
-        <Pressable accessibilityRole="button" onPress={()=>router.push({pathname:'/album/[tripId]',params:{tripId:trip.id}})}>
+    <ResponsiveGrid minItemWidth={250} maxColumns={3}>
+      {trips.map(trip=><Pressable key={trip.id} accessibilityRole="button" onPress={()=>router.push({pathname:'/album/[tripId]',params:{tripId:trip.id}})}>
           <Card>
             <View style={{height:110,backgroundColor:theme.accentSoft,borderRadius:theme.radius,alignItems:'center',justifyContent:'center'}}><Feather name="image" size={36} color={theme.accent}/></View>
             <Text style={styles.cardTitle}>{trip.destination}</Text>
             {!!trip.travel_window&&<Text style={styles.subtitle}>{trip.travel_window}</Text>}
             <Text style={{color:theme.accent,fontWeight:'700'}}>Open album →</Text>
           </Card>
-        </Pressable>
-      </View>)}
-    </View>
+        </Pressable>)}
+    </ResponsiveGrid>
     <Button label="Refresh albums" disabled={loading} onPress={()=>void refresh()}/>
   </Screen>;
 }

@@ -16,7 +16,7 @@ function Action({ label,onPress,disabled=false,danger=false,active=false,radio=f
   const {theme}=useTheme();
   return <Pressable accessibilityRole={radio?'radio':'button'} accessibilityState={radio?{checked:active,disabled}:{disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>({
     backgroundColor:active?theme.accent:theme.background,borderColor:active?theme.accent:theme.border,borderWidth:1,
-    paddingHorizontal:13,paddingVertical:10,borderRadius:20,opacity:(disabled||pressed)?0.6:1,
+    paddingHorizontal:13,paddingVertical:10,minHeight:44,justifyContent:'center',borderRadius:20,opacity:(disabled||pressed)?0.6:1,
   })}><Text style={{fontSize:13,fontWeight:'700',color:active?theme.onAccent:danger?theme.danger:theme.ink}}>{label}</Text></Pressable>;
 }
 export default function BudgetRoute() {
