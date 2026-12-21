@@ -92,3 +92,8 @@ export async function respondToInvitation(id: string, accept: boolean) {
   const { error } = await client().rpc('respond_to_trip_invitation', { invitation_id: id, accept });
   if (error) throw error;
 }
+
+export async function removeTripMember(tripId: string, memberId: string) {
+  const { error } = await client().from('trip_members').delete().eq('trip_id', tripId).eq('user_id', memberId).select('user_id').single();
+  if (error) throw error;
+}

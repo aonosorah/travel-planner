@@ -3,7 +3,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { cancelInvitation, createTrip, deleteTrip, editTrip, inviteFriend, loadTrips, removeJoinRequest, requestToJoin, respondToInvitation, respondToJoinRequest, type CloudTrip, type TripData, type TripForm, type Visibility } from '../lib/trips';
+import { cancelInvitation, createTrip, deleteTrip, editTrip, inviteFriend, loadTrips, removeTripMember, removeJoinRequest, requestToJoin, respondToInvitation, respondToJoinRequest, type CloudTrip, type TripData, type TripForm, type Visibility } from '../lib/trips';
 import { useTheme } from './theme';
 import { Button, Card, Heading, Screen, useAppStyles } from './ui';
 
@@ -30,6 +30,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
   const [editing, setEditing] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [membershipConfirm, setMembershipConfirm] = useState<{tripId:string;memberId:string}|null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const generation = useRef(0);
@@ -56,7 +57,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
   async function act(task: () => Promise<void>, message: string, after?: () => void) {
     if (lock.current) return;
     lock.current = true;
-    setWorking(true); setError(''); setNotice(''); setConfirm(null);
+    setWorking(true); setError(''); setNotice(''); setConfirm(null); setMembershipConfirm(null);
     try {
       await task();
       after?.();
@@ -113,6 +114,16 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
         <Action label="Tickets & reservations" disabled={busy} onPress={() => router.push({ pathname: '/reservations/[tripId]', params: { tripId: trip.id } })} />
         <Action label="My documents" disabled={busy} onPress={() => router.push({ pathname: '/documents/[tripId]', params: { tripId: trip.id } })} />
       </View>}
+      {context === 'member' && <>
+        <Action label="Leave trip" danger disabled={busy} onPress={() => setMembershipConfirm({tripId:trip.id,memberId:userId})} />
+        {membershipConfirm?.tripId === trip.id && membershipConfirm.memberId === userId && <View style={{gap:8}}>
+          <Text style={styles.subtitle}>You will lose access to the shared itinerary, budget, album and other trip content. Save any personal files you need first. You can ask to join again if the organizer allows it.</Text>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+            <Action label="Confirm leave" danger disabled={busy} onPress={()=>act(()=>removeTripMember(trip.id,userId),'You left the trip.')}/>
+            <Action label="Cancel" disabled={busy} onPress={()=>setMembershipConfirm(null)}/>
+          </View>
+        </View>}
+      </>}
       {context === 'owner' && <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Action label="Edit trip" disabled={busy} onPress={() => { setEditing(trip.id); scrollRef.current?.scrollTo({ y: 0, animated: true }); setForm({ destination: trip.destination, travel_window: trip.travel_window, visibility: trip.visibility, open_to_friends: trip.open_to_friends }); }} />
@@ -127,6 +138,21 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
           </View>
         </View>}
         {expanded === trip.id && <>
+          <Text style={styles.label}>Confirmed travelers</Text>
+          {!members.length && <Text style={styles.subtitle}>Nobody else has joined yet.</Text>}
+          {members.map(member => <View key={member.user_id} style={{gap:8,borderTopWidth:1,borderTopColor:theme.border,paddingTop:9}}>
+            <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
+              <Text style={styles.label}>{name(member.user_id)}</Text>
+              <Action label="Remove" danger disabled={busy} onPress={()=>setMembershipConfirm({tripId:trip.id,memberId:member.user_id})}/>
+            </View>
+            {membershipConfirm?.tripId === trip.id && membershipConfirm.memberId === member.user_id && <>
+              <Text style={styles.subtitle}>Remove {name(member.user_id)}? They will lose access to shared trip content immediately. Existing contributions remain.</Text>
+              <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+                <Action label="Confirm removal" danger disabled={busy} onPress={()=>act(()=>removeTripMember(trip.id,member.user_id),'Traveler removed.')}/>
+                <Action label="Cancel" disabled={busy} onPress={()=>setMembershipConfirm(null)}/>
+              </View>
+            </>}
+          </View>)}
           <Text style={styles.label}>Join requests</Text>
           {!pending.length && <Text style={styles.subtitle}>No pending requests.</Text>}
           {pending.map(request => <View key={request.id} style={{ gap: 8, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 9 }}>
@@ -190,7 +216,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
           <Text style={{ color: form.visibility === visibility ? theme.onAccent : theme.ink, fontWeight: '600' }}>{visibilityLabels[visibility]}</Text>
         </Pressable>)}
       </View>
-      <Text style={styles.subtitle}>{form.visibility === 'private' ? 'Hidden from the friends feed. Previously accepted participants retain access.' : form.visibility === 'friends' ? 'Accepted friends can see your plan.' : 'Visible to people you invite and accepted participants.'}</Text>
+      <Text style={styles.subtitle}>{form.visibility === 'private' ? 'Hidden from the friends feed. Pending invitations are canceled; accepted participants retain access.' : form.visibility === 'friends' ? 'Accepted friends can see your plan.' : 'Visible to people you invite and accepted participants.'}</Text>
       {form.visibility === 'friends' && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: form.open_to_friends }} onPress={() => setForm(f => ({ ...f, open_to_friends: !f.open_to_friends }))} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         <Feather name={form.open_to_friends ? 'check-square' : 'square'} color={theme.accent} size={22} />
         <View style={{ flex: 1 }}><Text style={styles.label}>Open to friends joining</Text><Text style={styles.subtitle}>You approve each request.</Text></View>
