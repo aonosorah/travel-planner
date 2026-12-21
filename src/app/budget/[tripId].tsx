@@ -100,7 +100,7 @@ function Budget({tripId,userId}:{tripId:string;userId:string}) {
         <View style={{flex:1,minWidth:125,gap:4}}><Text style={styles.subtitle}>Actual</Text><Text style={{fontWeight:'700',fontSize:18,color:theme.ink}}>{formatMoney(item.actual_minor,item.currency)}</Text></View>
       </View>
       {original&&<>
-        {original.paid_by&&<Text style={styles.subtitle}>Paid by {name(original.paid_by)}</Text>}
+        {Boolean(original.paid_by)&&<Text style={styles.subtitle}>Paid by {name(original.paid_by)}</Text>}
         <Text style={styles.label}>Equal split ({shares.length})</Text>
         {shares.map((share,index)=><View key={share.user_id??'former-'+index} style={{borderTopWidth:1,borderTopColor:theme.border,paddingTop:8,flexDirection:'row',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:6}}>
           <Text style={styles.label}>{name(share.user_id)}</Text>
@@ -177,10 +177,10 @@ function Budget({tripId,userId}:{tripId:string;userId:string}) {
             <Action label="Not paid yet" radio active={payer===null} disabled={busy} onPress={()=>setPayer(null)}/>
             {data.participantIds.map(id=><Action key={id} label={name(id)} radio active={payer===id} disabled={busy} onPress={()=>setPayer(id)}/>)}
           </View>
-          {editing&&<Text style={styles.subtitle}>Saving an edit updates the split for the participants selected above.</Text>}
+          {editing!==null&&<Text style={styles.subtitle}>Saving an edit updates the split for the participants selected above.</Text>}
         </>}
         <Button label={working?'Saving…':editing?'Save changes':'Save expense'} onPress={save} disabled={busy||!form.title.trim()||(mode==='shared'&&!selected.length)}/>
-        {editing&&<Action label="Cancel edit" onPress={reset} disabled={working}/>}
+        {editing!==null&&<Action label="Cancel edit" onPress={reset} disabled={working}/>}
       </Card>
       <Text style={styles.cardTitle}>Private expenses ({data.personal.length})</Text>
       {data.personal.map(item=>expenseCard(item,false))}

@@ -125,7 +125,7 @@ function Itinerary({ tripId, userId }: { tripId: string; userId: string }) {
         <Text style={styles.label}>Notes (optional)</Text>
         <TextInput accessibilityLabel="Activity notes" value={form.notes ?? ''} onChangeText={notes => setForm(f => ({ ...f,notes }))} maxLength={1000} multiline style={[styles.input, { minHeight: 90, textAlignVertical: 'top' }]} placeholder="Tickets, details or ideas" placeholderTextColor={theme.muted} />
         <Button label={working ? 'Saving…' : editing ? 'Save changes' : data.isOwner ? 'Add activity' : 'Send suggestion'} onPress={save} disabled={busy || !form.title.trim()} />
-        {editing && <Action label="Cancel edit" disabled={working} onPress={() => { setEditing(null); setForm(blank); }} />}
+        {editing !== null && <Action label="Cancel edit" disabled={working} onPress={() => { setEditing(null); setForm(blank); }} />}
       </Card>
       <Text style={styles.cardTitle}>Day by day</Text>
       {!groups.size && <EmptyState title="No activities yet" description="Add the first plan and build your itinerary together." />}
@@ -145,8 +145,8 @@ function Itinerary({ tripId, userId }: { tripId: string; userId: string }) {
                 <Text style={{ fontSize: 12, fontWeight: '700', color: theme.accent }}>{item.status === 'confirmed' ? 'Confirmed' : 'Proposed'}</Text>
               </View>
             </View>
-            {item.place && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Feather name="map-pin" size={17} color={theme.accent} /><Text style={[styles.subtitle, { flex: 1 }]}>{item.place}</Text></View>}
-            {item.notes && <Text style={styles.subtitle}>{item.notes}</Text>}
+            {Boolean(item.place) && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Feather name="map-pin" size={17} color={theme.accent} /><Text style={[styles.subtitle, { flex: 1 }]}>{item.place}</Text></View>}
+            {Boolean(item.notes) && <Text style={styles.subtitle}>{item.notes}</Text>}
             {editable && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {data.isOwner && item.status === 'proposed' && <Action label="Confirm activity" disabled={busy} onPress={() => act(() => confirmActivity(item.id, tripId), 'Activity confirmed.')} />}
               <Action label="Edit" disabled={busy} onPress={() => {

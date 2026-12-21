@@ -27,7 +27,7 @@ function Albums({userId}:{userId:string}){
   useFocusEffect(useCallback(()=>{void refresh();return()=>{gen.current++;};},[refresh]));
   return <Screen>
     <Heading title="Memories" subtitle="Keep the places, people and little moments that made the trip yours."/>
-    {error&&<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>}
+    {Boolean(error)&&<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>}
     {loading&&<ActivityIndicator color={theme.accent}/>}
     {!loading&&!trips.length&&!error&&<><EmptyState title="Your first travel album" description="Create or join a trip to start collecting memories."/><Button label="Explore trips" onPress={()=>router.navigate('/trips')}/></>}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:14}}>

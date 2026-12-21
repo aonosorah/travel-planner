@@ -63,8 +63,8 @@ function Album({tripId,userId}:{tripId:string;userId:string}){
       <Action label="Refresh" disabled={busy} onPress={()=>{setError('');void refresh();}}/>
     </View>
     <Heading title={data?.trip.destination??'Travel album'} subtitle={data?.trip.travel_window??'Your little collection of moments.'}/>
-    {error&&<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>}
-    {notice&&<Text accessibilityRole="alert" style={{color:theme.accent}}>{notice}</Text>}
+    {Boolean(error)&&<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>}
+    {Boolean(notice)&&<Text accessibilityRole="alert" style={{color:theme.accent}}>{notice}</Text>}
     {loading&&<ActivityIndicator color={theme.accent}/>}
     {!loading&&!data&&!error&&<EmptyState title="This album is private" description="Only the organizer and accepted trip members can access it."/>}
     {data&&<>

@@ -191,7 +191,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
         <View style={{ flex: 1 }}><Text style={styles.label}>Open to friends joining</Text><Text style={styles.subtitle}>You approve each request.</Text></View>
       </Pressable>}
       <Button label={working ? 'Please wait…' : editing ? 'Save changes' : 'Save trip'} onPress={save} disabled={busy || !data || !form.destination.trim()} />
-      {editing && <Action label="Cancel edit" disabled={working} onPress={() => { setEditing(null); setForm(emptyForm); }} />}
+      {editing !== null && <Action label="Cancel edit" disabled={working} onPress={() => { setEditing(null); setForm(emptyForm); }} />}
     </Card>
     <Text style={styles.cardTitle}>My trips ({owns.length})</Text>
     {owns.map(t => renderTrip(t, 'owner'))}
