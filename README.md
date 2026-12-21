@@ -50,3 +50,7 @@ Three selectable themes are available in Profile → Appearance: Editorial Explo
 6. Open Profile, register a test account, confirm the email and return to Profile to sign in. Choose a unique username.
 
 The app retains local trip drafts and themes. Auth and public profile editing are connected; database tables and policies for the social features are prepared but their UI, trip synchronization, preferences synchronization and private album storage are not implemented yet. Email confirmation requires returning to the app and signing in. Password recovery and native deep links are not implemented yet.
+
+### Friends
+
+After signing in and saving a username, use Friends to search an exact username or prefix, request a friendship, respond to incoming requests, cancel sent requests, and remove accepted friends. The page refreshes on focus or with its refresh button. No trip or album is published by creating a friendship. Test with two separately confirmed accounts (different browser profiles or windows); the original social migration is sufficient.
