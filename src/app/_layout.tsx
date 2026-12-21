@@ -34,6 +34,7 @@ function Navigation() {
       <Tabs.Screen name="itinerary/[tripId]" options={{ href: null }} />
       <Tabs.Screen name="budget/[tripId]" options={{ href: null }} />
       <Tabs.Screen name="stays/[tripId]" options={{ href: null }} />
+      <Tabs.Screen name="album/[tripId]" options={{ href: null }} />
     </Tabs>
   </>;
 }

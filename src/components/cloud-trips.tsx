@@ -106,6 +106,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
         <Action label="Open itinerary" primary disabled={busy} onPress={() => router.push({ pathname: '/itinerary/[tripId]', params: { tripId: trip.id } })} />
         <Action label="Trip budget" disabled={busy} onPress={() => router.push({ pathname: '/budget/[tripId]', params: { tripId: trip.id } })} />
         <Action label="Find your stay" disabled={busy} onPress={() => router.push({ pathname: '/stays/[tripId]', params: { tripId: trip.id } })} />
+        <Action label="Travel album" disabled={busy} onPress={() => router.push({ pathname: '/album/[tripId]', params: { tripId: trip.id } })} />
       </View>}
       {context === 'owner' && <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
