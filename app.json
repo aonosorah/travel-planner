@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Gachi",
+    "slug": "travel-planner",
+    "scheme": "gachi",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": true },
+    "plugins": ["expo-router"],
+    "web": { "bundler": "metro" }
+  }
+}
