@@ -100,6 +100,7 @@ function Itinerary({ tripId, userId }: { tripId: string; userId: string }) {
       <Action label="Refresh" disabled={busy} onPress={() => { setError(''); void refresh(); }} />
     </View>
     <Heading title={data?.trip.destination ?? 'Itinerary'} subtitle={data ? 'Your shared day-by-day travel plan.' : 'Only the organizer and accepted participants can access this itinerary.'} />
+    {data && <Button label="View trip map" onPress={() => router.push({ pathname: '/trip-map/[tripId]', params: { tripId } })} />}
     {error ? <Text accessibilityRole="alert" style={{ color: theme.danger }}>{error}</Text> : null}
     {notice ? <Text accessibilityRole="alert" style={{ color: theme.accent, fontWeight: '600' }}>{notice}</Text> : null}
     {loading && <ActivityIndicator color={theme.accent} />}

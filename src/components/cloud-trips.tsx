@@ -105,6 +105,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
       {context === 'member' && <Text style={{ color: theme.accent, fontWeight: '700' }}>You are going!</Text>}
       {context !== 'discover' && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Action label="Open itinerary" primary disabled={busy} onPress={() => router.push({ pathname: '/itinerary/[tripId]', params: { tripId: trip.id } })} />
+        <Action label="Trip map" disabled={busy} onPress={() => router.push({ pathname: '/trip-map/[tripId]', params: { tripId: trip.id } })} />
         <Action label="Trip budget" disabled={busy} onPress={() => router.push({ pathname: '/budget/[tripId]', params: { tripId: trip.id } })} />
         <Action label="Find your stay" disabled={busy} onPress={() => router.push({ pathname: '/stays/[tripId]', params: { tripId: trip.id } })} />
         <Action label="Travel album" disabled={busy} onPress={() => router.push({ pathname: '/album/[tripId]', params: { tripId: trip.id } })} />
