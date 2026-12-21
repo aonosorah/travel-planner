@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { ImageBackground, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '../components/theme';
+import { NotificationBell } from '../components/notification-bell';
 import { Screen, useAppStyles } from '../components/ui';
 
 const dayPhoto = require('../../assets/seoul-day.jpg');
@@ -16,9 +17,10 @@ export default function Home() {
   return <Screen>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <Text style={{ color: isEditorial ? theme.ink : theme.accent, fontSize: 34, fontWeight: '800', letterSpacing: -1.8, fontFamily: theme.headingFont }}>gachi.</Text>
+      <View style={{flexDirection:'row',gap:10,alignItems:'center'}}><NotificationBell/>
       <Pressable accessibilityRole="button" accessibilityLabel="Open profile and appearance" onPress={() => router.push('/profile')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: theme.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
         <Feather name="user" color={theme.accent} size={21} />
-      </Pressable>
+      </Pressable></View>
     </View>
     <View style={{ gap: 7 }}>
       <Text accessibilityRole="header" style={{ ...styles.title, fontSize: wide ? 54 : 43, lineHeight: wide ? 61 : 49 }}>

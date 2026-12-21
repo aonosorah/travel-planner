@@ -1,3 +1,4 @@
+import { NotificationBell } from './notification-bell';
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
@@ -168,6 +169,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
   return <Screen scrollRef={scrollRef}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
       <View style={{ flex: 1 }}><Heading title="Trips" subtitle="Dream, plan and go together." /></View>
+      <NotificationBell/>
       <Pressable accessibilityRole="button" accessibilityLabel="Refresh trips" disabled={busy} onPress={() => { setError(''); void refresh(); }} style={{ backgroundColor: theme.accentSoft, padding: 12, borderRadius: 19, opacity: busy ? .6 : 1 }}>
         <Feather name="refresh-cw" color={theme.accent} size={20} />
       </Pressable>

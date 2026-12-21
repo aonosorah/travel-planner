@@ -16,19 +16,19 @@ function Action({label,onPress,disabled=false,active=false,danger=false}:{label:
 }
 function message(cause:unknown){return cause&&typeof cause==='object'&&'message' in cause&&typeof cause.message==='string'?cause.message:'Unable to load or save the checklist.';}
 export default function ChecklistRoute(){
-  const {tripId}=useLocalSearchParams<{tripId:string}>();
+  const {tripId,view}=useLocalSearchParams<{tripId:string;view?:string}>();
   const {session,loading}=useAuth();
   if(loading)return <Screen><Heading title="Checklist" subtitle="Loading your account…"/></Screen>;
   if(!session||typeof tripId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tripId))return <Screen><EmptyState title="Checklist unavailable" description="Sign in and open a trip."/><Button label="Back to trips" onPress={()=>router.navigate('/trips')}/></Screen>;
-  return <Checklist key={session.user.id+':'+tripId} tripId={tripId} userId={session.user.id}/>;
+  return <Checklist key={session.user.id+':'+tripId+':'+(view==='shared'?'shared':'personal')} tripId={tripId} userId={session.user.id} initialScope={view==='shared'?'shared':'personal'}/>;
 }
 
-function Checklist({tripId,userId}:{tripId:string;userId:string}){
+function Checklist({tripId,userId,initialScope}:{tripId:string;userId:string;initialScope:Scope}){
   const {theme}=useTheme();const styles=useAppStyles();
   const [data,setData]=useState<ChecklistData|null>(null);
   const [loading,setLoading]=useState(true),[working,setWorking]=useState(false);
   const [error,setError]=useState(''),[notice,setNotice]=useState('');
-  const [scope,setScope]=useState<Scope>('personal');
+  const [scope,setScope]=useState<Scope>(initialScope);
   const [form,setForm]=useState<ChecklistForm|null>(null),[editing,setEditing]=useState<string|null>(null),[confirm,setConfirm]=useState<string|null>(null);
   const [onlyOpen,setOnlyOpen]=useState(false);
   const gen=useRef(0),lock=useRef(false),scroll=useRef<ComponentRef<typeof ScrollView>>(null);
