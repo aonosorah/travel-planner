@@ -58,3 +58,7 @@ After signing in and saving a username, use Friends to search an exact username 
 ### Shared trips
 
 Signed-in users now create, edit and delete trips in Supabase. New trips default to private; choose Friends to show them to accepted friends and enable Open to friends to accept join requests. Invite-only trips are visible to invitees and members. Owners manage incoming join requests and can invite accepted friends; accepting a request or invitation adds membership via the existing secured RPCs. Accepted participants retain access even if the owner changes feed visibility. Old device-local drafts are available under View local drafts and are never automatically published. Shared trip edits are owner-only; itinerary collaboration, member removal/leave controls, budgets and album uploads remain future phases.
+
+### Collaborative itinerary
+
+Run the second migration, `supabase/migrations/20261221000200_itinerary.sql`, once in Supabase SQL Editor after the original social migration. Open a trip from My trips or Trips I joined, then select Open itinerary. Organizers can create confirmed activities and approve participant proposals. Accepted members can read the entire itinerary and create, edit or delete their own unconfirmed proposals. A visible friend plan, pending join request or pending invitation does not grant itinerary access. Dates and times are optional and use YYYY-MM-DD / HH:MM (local destination time). The page refreshes when opened or via Refresh. There is no real-time subscription yet.

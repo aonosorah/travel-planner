@@ -31,6 +31,7 @@ function Navigation() {
           <Feather name={tab.icon} color={focused ? theme.accent : theme.muted} size={20} />
         </View>,
       }} />)}
+      <Tabs.Screen name="itinerary/[tripId]" options={{ href: null }} />
     </Tabs>
   </>;
 }

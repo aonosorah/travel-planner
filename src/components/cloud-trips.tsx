@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { cancelInvitation, createTrip, deleteTrip, editTrip, inviteFriend, loadTrips, removeJoinRequest, requestToJoin, respondToInvitation, respondToJoinRequest, type CloudTrip, type TripData, type TripForm, type Visibility } from '../lib/trips';
@@ -102,6 +102,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
       </View>
       {context !== 'discover' && <Text style={styles.subtitle}>{members.length + 1} participant{members.length ? 's' : ''}{members.length ? ' · ' + [name(trip.owner_id), ...members.map(m => name(m.user_id))].join(', ') : ''}</Text>}
       {context === 'member' && <Text style={{ color: theme.accent, fontWeight: '700' }}>You are going!</Text>}
+      {context !== 'discover' && <Button label="Open itinerary" disabled={busy} onPress={() => router.push({ pathname: '/itinerary/[tripId]', params: { tripId: trip.id } })} />}
       {context === 'owner' && <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Action label="Edit trip" disabled={busy} onPress={() => { setEditing(trip.id); scrollRef.current?.scrollTo({ y: 0, animated: true }); setForm({ destination: trip.destination, travel_window: trip.travel_window, visibility: trip.visibility, open_to_friends: trip.open_to_friends }); }} />
