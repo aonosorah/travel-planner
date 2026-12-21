@@ -32,6 +32,7 @@ function Navigation() {
         </View>,
       }} />)}
       <Tabs.Screen name="itinerary/[tripId]" options={{ href: null }} />
+      <Tabs.Screen name="budget/[tripId]" options={{ href: null }} />
     </Tabs>
   </>;
 }

@@ -102,7 +102,10 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
       </View>
       {context !== 'discover' && <Text style={styles.subtitle}>{members.length + 1} participant{members.length ? 's' : ''}{members.length ? ' · ' + [name(trip.owner_id), ...members.map(m => name(m.user_id))].join(', ') : ''}</Text>}
       {context === 'member' && <Text style={{ color: theme.accent, fontWeight: '700' }}>You are going!</Text>}
-      {context !== 'discover' && <Button label="Open itinerary" disabled={busy} onPress={() => router.push({ pathname: '/itinerary/[tripId]', params: { tripId: trip.id } })} />}
+      {context !== 'discover' && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Action label="Open itinerary" primary disabled={busy} onPress={() => router.push({ pathname: '/itinerary/[tripId]', params: { tripId: trip.id } })} />
+        <Action label="Trip budget" disabled={busy} onPress={() => router.push({ pathname: '/budget/[tripId]', params: { tripId: trip.id } })} />
+      </View>}
       {context === 'owner' && <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Action label="Edit trip" disabled={busy} onPress={() => { setEditing(trip.id); scrollRef.current?.scrollTo({ y: 0, animated: true }); setForm({ destination: trip.destination, travel_window: trip.travel_window, visibility: trip.visibility, open_to_friends: trip.open_to_friends }); }} />

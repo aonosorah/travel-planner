@@ -62,3 +62,7 @@ Signed-in users now create, edit and delete trips in Supabase. New trips default
 ### Collaborative itinerary
 
 Run the second migration, `supabase/migrations/20261221000200_itinerary.sql`, once in Supabase SQL Editor after the original social migration. Open a trip from My trips or Trips I joined, then select Open itinerary. Organizers can create confirmed activities and approve participant proposals. Accepted members can read the entire itinerary and create, edit or delete their own unconfirmed proposals. A visible friend plan, pending join request or pending invitation does not grant itinerary access. Dates and times are optional and use YYYY-MM-DD / HH:MM (local destination time). The page refreshes when opened or via Refresh. There is no real-time subscription yet.
+
+### Trip budget
+
+Run the third migration, `supabase/migrations/20261221000300_trip_budget.sql`, once in the Supabase SQL Editor after the itinerary migration. Owners and accepted members can open Trip budget. Personal expenses are visible only to the account that created them; shared expenses and their allocated shares are visible to accepted trip members. The organizer or creator can edit/remove shared expenses. Planned and actual amounts are tracked separately, and shared expenses are split equally among selected participants with exact minor-unit rounding. Totals are grouped by currency; there is no currency conversion or automatic reimbursement. The recorded payer is informational.
