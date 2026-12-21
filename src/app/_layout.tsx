@@ -1,30 +1,39 @@
+import Feather from '@expo/vector-icons/Feather';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Text } from 'react-native';
-import { colors } from '../components/ui';
+import { View } from 'react-native';
+import { ThemeProvider, useTheme } from '../components/theme';
 
 const tabs = [
-  { name: 'index', title: 'Home', symbol: '⌂' },
-  { name: 'trips', title: 'Trips', symbol: '✈' },
-  { name: 'friends', title: 'Friends', symbol: '♡' },
-  { name: 'memories', title: 'Memories', symbol: '▧' },
-  { name: 'profile', title: 'Profile', symbol: '◎' },
+  { name: 'index', title: 'Home', icon: 'home' },
+  { name: 'trips', title: 'Trips', icon: 'briefcase' },
+  { name: 'friends', title: 'Friends', icon: 'users' },
+  { name: 'memories', title: 'Memories', icon: 'image' },
+  { name: 'profile', title: 'Profile', icon: 'user' },
 ] as const;
 
-export default function Layout() {
+function Navigation() {
+  const { theme } = useTheme();
   return <>
-    <StatusBar style="dark" />
+    <StatusBar style={theme.dark ? 'light' : 'dark'} />
     <Tabs screenOptions={{
       headerShown: false,
-      tabBarActiveTintColor: colors.green,
-      tabBarInactiveTintColor: colors.muted,
-      tabBarStyle: { backgroundColor: colors.white, borderTopColor: colors.border },
-      tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+      sceneStyle: { backgroundColor: theme.background },
+      tabBarActiveTintColor: theme.accent,
+      tabBarInactiveTintColor: theme.muted,
+      tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border, paddingTop: 7 },
+      tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
     }}>
       {tabs.map(tab => <Tabs.Screen key={tab.name} name={tab.name} options={{
         title: tab.title,
-        tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 24 }}>{tab.symbol}</Text>,
+        tabBarIcon: ({ focused }) => <View style={{ backgroundColor: focused ? theme.accentSoft : 'transparent', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 }}>
+          <Feather name={tab.icon} color={focused ? theme.accent : theme.muted} size={20} />
+        </View>,
       }} />)}
     </Tabs>
   </>;
+}
+
+export default function Layout() {
+  return <ThemeProvider><Navigation /></ThemeProvider>;
 }

@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Button, Card, colors, EmptyState, Heading, Screen, styles } from '../components/ui';
+import { Button, Card, EmptyState, Heading, Screen, useAppStyles } from '../components/ui';
+
+import { useTheme } from '../components/theme';
 
 type Trip = { id: string; destination: string; month: string; openToFriends: boolean };
 const storage = AsyncStorage;
 const key = 'gachi:trip-drafts-v1';
 
 export default function Trips() {
+  const { theme } = useTheme();
+  const styles = useAppStyles();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [ready, setReady] = useState(false);
   const [destination, setDestination] = useState('');
@@ -56,22 +60,22 @@ export default function Trips() {
     <Card>
       <Text style={styles.cardTitle}>New trip idea</Text>
       <Text style={styles.label}>Destination</Text>
-      <TextInput style={styles.input} value={destination} onChangeText={setDestination} placeholder="e.g. Seoul, South Korea" maxLength={100} accessibilityLabel="Destination" />
+      <TextInput style={styles.input} value={destination} onChangeText={setDestination} placeholder="e.g. Seoul, South Korea" placeholderTextColor={theme.muted} maxLength={100} accessibilityLabel="Destination" />
       <Text style={styles.label}>When? (Optional)</Text>
-      <TextInput style={styles.input} value={month} onChangeText={setMonth} placeholder="e.g. April 2028" maxLength={60} accessibilityLabel="Travel dates" />
+      <TextInput style={styles.input} value={month} onChangeText={setMonth} placeholder="e.g. April 2028" placeholderTextColor={theme.muted} maxLength={60} accessibilityLabel="Travel dates" />
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text style={{ fontSize: 20, color: colors.green }}>{open ? '☑' : '□'}</Text>
+        <Text style={{ fontSize: 20, color: theme.accent }}>{open ? '☑' : '□'}</Text>
         <View style={{ flex: 1 }}><Text style={styles.label}>Open to friends</Text><Text style={styles.subtitle}>Just a preference for now. Nothing is shared yet.</Text></View>
       </Pressable>
       <Button label={saving ? 'Saving...' : 'Save trip'} onPress={addTrip} disabled={!ready || !destination.trim() || saving} />
-      {message ? <Text accessibilityRole="alert" style={{ color: '#A63425' }}>{message}</Text> : null}
+      {message ? <Text accessibilityRole="alert" style={{ color: theme.danger }}>{message}</Text> : null}
     </Card>
     <Text style={styles.cardTitle}>Saved ideas ({trips.length})</Text>
     {!trips.length && <EmptyState title={ready ? 'No trips yet' : 'Loading saved trips'} description={ready ? 'Your saved destinations will appear here.' : 'Waiting for local storage.'} />}
     {trips.map(trip => <Card key={trip.id}>
       <Text style={styles.cardTitle}>{trip.destination}</Text>
       <Text style={styles.subtitle}>{trip.month || 'Dates not decided'} · {trip.openToFriends ? 'Open to friends (local draft)' : 'Private draft'}</Text>
-      <Pressable accessibilityRole="button" disabled={saving} onPress={() => persist(trips.filter(item => item.id !== trip.id))}><Text style={{ color: '#A63425', fontWeight: '600' }}>Remove</Text></Pressable>
+      <Pressable accessibilityRole="button" disabled={saving} onPress={() => persist(trips.filter(item => item.id !== trip.id))}><Text style={{ color: theme.danger, fontWeight: '600' }}>Remove</Text></Pressable>
     </Card>)}
   </Screen>;
 }

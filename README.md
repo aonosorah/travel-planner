@@ -35,3 +35,7 @@ Friends, shared trip invitations, and photo albums are explicitly placeholders u
 5. Trip albums with private storage and participant access.
 
 Never commit environment secrets or personal photos. Add only public client-side configuration to the Expo app; keep privileged keys on the server.
+
+## Appearance
+
+Three selectable themes are available in Profile → Appearance: Editorial Explorer, Soft Social (default), and Night Passport. Theme selection is independent of local trip drafts and is stored on the device. The Seoul hero images are generated travel inspiration, not user trip photos.
