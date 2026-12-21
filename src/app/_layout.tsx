@@ -25,7 +25,7 @@ function DesktopNavigation({ active }: { active: string }) {
     <View accessibilityRole="tablist" style={{gap:6}}>
       {tabs.map(tab=>{
         const selected=tab.name===section;
-        return <Pressable key={tab.name} accessibilityRole="tab" accessibilityState={{selected}} onPress={()=>router.navigate(tab.href)}
+        return <Pressable key={tab.name} accessibilityRole="tab" accessibilityLabel={tab.title} aria-selected={selected} accessibilityState={{selected}} onPress={()=>router.navigate(tab.href)}
           style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:13,paddingHorizontal:13,minHeight:49,borderRadius:theme.id==='editorial'?10:15,backgroundColor:selected?theme.accentSoft:'transparent',opacity:pressed ? .65 : 1})}>
           <Feather name={tab.icon} color={selected?theme.accent:theme.muted} size={21}/>
           <Text style={{flex:1,color:selected?theme.accent:theme.ink,fontSize:15,fontWeight:selected?'700':'500'}}>{tab.title}</Text>

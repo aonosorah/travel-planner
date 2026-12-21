@@ -21,6 +21,8 @@ export default function Profile() {
         return <Pressable
           key={option.id}
           accessibilityRole="radio"
+          aria-checked={selected}
+          accessibilityLabel={option.name}
           accessibilityState={{ checked: selected, disabled: !ready }}
           disabled={!ready}
           onPress={() => selectTheme(option.id)}

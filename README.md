@@ -7,7 +7,7 @@ A social travel planner that turns travel ideas into shared adventures with frie
 Use Node.js 24 and npm.
 
 ```bash
-npm install
+npm ci
 npm run web -- --host lan
 ```
 
@@ -17,22 +17,10 @@ Open the forwarded port (usually 8081) using the **Ports** tab in Codespaces. Fo
 npm run typecheck
 ```
 
-## Phase 1
+## Current scope — private beta
+Expo + React Native + TypeScript with Expo Router; local drafts, Supabase authentication and profiles, friends, shared trips, itineraries and maps, budgets, accommodation shortlist, photo albums, checklist, reservations, private documents, inbox notifications, membership controls and three responsive themes.
 
-- Expo + React Native + TypeScript with Expo Router
-- Home, Trips, Friends, Memories and Profile tabs
-- Create and remove private trip drafts, with optional dates and a local open-to-friends preference
-- Device-local persistence, no sign-in required for the preview
-
-Friends, shared trip invitations, and photo albums are explicitly placeholders until the backend and permission model are configured.
-
-## Next milestones
-
-1. Accounts and profile identities, with secure backend authorization.
-2. Friendship requests and accepted connections.
-3. Trip visibility (private, friends-only, invite-only) and join requests.
-4. Collaborative itinerary, travel logistics, and separate personal/shared budgets.
-5. Trip albums with private storage and participant access.
+See [QA checklist](docs/QA.md) and [beta release guide](docs/RELEASE.md). Public store publication is not ready until its release gates are complete.
 
 Never commit environment secrets or personal photos. Add only public client-side configuration to the Expo app; keep privileged keys on the server.
 
@@ -49,7 +37,7 @@ Three selectable themes are available in Profile → Appearance: Editorial Explo
 5. Enable email/password signup, keep email confirmation enabled, and set the Auth Site URL and allowed redirect URLs to your trusted app URL for confirmation links.
 6. Open Profile, register a test account, confirm the email and return to Profile to sign in. Choose a unique username.
 
-The app retains local trip drafts and themes. Auth and public profile editing are connected; database tables and policies for the social features are prepared but their UI, trip synchronization, preferences synchronization and private album storage are not implemented yet. Email confirmation requires returning to the app and signing in. Password recovery and native deep links are not implemented yet.
+The app retains local trip drafts and themes. Account trips and the social features below require the relevant migrations. Theme preference and local drafts remain device-local. Email confirmation requires returning to the app and signing in. Password recovery and native authentication deep links are not implemented yet.
 
 ### Friends
 
@@ -57,35 +45,35 @@ After signing in and saving a username, use Friends to search an exact username 
 
 ### Shared trips
 
-Signed-in users now create, edit and delete trips in Supabase. New trips default to private; choose Friends to show them to accepted friends and enable Open to friends to accept join requests. Invite-only trips are visible to invitees and members. Owners manage incoming join requests and can invite accepted friends; accepting a request or invitation adds membership via the existing secured RPCs. Accepted participants retain access even if the owner changes feed visibility. Old device-local drafts are available under View local drafts and are never automatically published. Shared trip edits are owner-only; itinerary collaboration, member removal/leave controls, budgets and album uploads remain future phases.
+Signed-in users now create, edit and delete trips in Supabase. New trips default to private; choose Friends to show them to accepted friends and enable Open to friends to accept join requests. Invite-only trips are visible to invitees and members. Owners manage incoming join requests and can invite accepted friends; accepting a request or invitation adds membership via the existing secured RPCs. Accepted participants retain access even if the owner changes feed visibility. Old device-local drafts are available under View local drafts and are never automatically published. Shared trip edits are owner-only; collaboration and additional modules are described below.
 
 ### Collaborative itinerary
 
-Run the second migration, `supabase/migrations/20261221000200_itinerary.sql`, once in Supabase SQL Editor after the original social migration. Open a trip from My trips or Trips I joined, then select Open itinerary. Organizers can create confirmed activities and approve participant proposals. Accepted members can read the entire itinerary and create, edit or delete their own unconfirmed proposals. A visible friend plan, pending join request or pending invitation does not grant itinerary access. Dates and times are optional and use YYYY-MM-DD / HH:MM (local destination time). The page refreshes when opened or via Refresh. There is no real-time subscription yet.
+Run the second migration, `supabase/migrations/20261221000200_itinerary.sql`, once in Supabase SQL Editor after the original social migration. Open a trip from My trips or Trips I joined, then select Itinerary. Organizers can create confirmed activities and approve participant proposals. Accepted members can read the entire itinerary and create, edit or delete their own unconfirmed proposals. A visible friend plan, pending join request or pending invitation does not grant itinerary access. Dates and times are optional and use YYYY-MM-DD / HH:MM (local destination time). The page refreshes when opened or via Refresh. There is no real-time subscription yet.
 
 ### Trip budget
 
-Run the third migration, `supabase/migrations/20261221000300_trip_budget.sql`, once in the Supabase SQL Editor after the itinerary migration. Owners and accepted members can open Trip budget. Personal expenses are visible only to the account that created them; shared expenses and their allocated shares are visible to accepted trip members. The organizer or creator can edit/remove shared expenses. Planned and actual amounts are tracked separately, and shared expenses are split equally among selected participants with exact minor-unit rounding. Totals are grouped by currency; there is no currency conversion or automatic reimbursement. The recorded payer is informational.
+Run the third migration, `supabase/migrations/20261221000300_trip_budget.sql`, once in the Supabase SQL Editor after the itinerary migration. Owners and accepted members can open Budget. Personal expenses are visible only to the account that created them; shared expenses and their allocated shares are visible to accepted trip members. The organizer or creator can edit/remove shared expenses. Planned and actual amounts are tracked separately, and shared expenses are split equally among selected participants with exact minor-unit rounding. Totals are grouped by currency; there is no currency conversion or automatic reimbursement. The recorded payer is informational.
 
 ### Accommodation shortlist
 
-Run `supabase/migrations/20261221000400_trip_stays.sql` once after the budget migration. From an owned or joined trip, open Find your stay. The provider buttons open public hotel search websites; no booking API credentials, scraping, live rates or checkout are used. Save a hotel HTTPS link, optional neighborhood/notes, currency, manually quoted total cost and number of travelers covered. Participants can like/unlike any number of options; one vote per person per option. The organizer and the suggestion author may edit/delete saved options. Quotes are estimates, not bookings; the shortlist is private to accepted members. Add chosen hotel costs to Trip budget manually. Production travel API access would require provider approval and server-side credentials.
+Run `supabase/migrations/20261221000400_trip_stays.sql` once after the budget migration. From an owned or joined trip, open Stays. The provider buttons open public hotel search websites; no booking API credentials, scraping, live rates or checkout are used. Save a hotel HTTPS link, optional neighborhood/notes, currency, manually quoted total cost and number of travelers covered. Participants can like/unlike any number of options; one vote per person per option. The organizer and the suggestion author may edit/delete saved options. Quotes are estimates, not bookings; the shortlist is private to accepted members. Add chosen hotel costs to Trip budget manually. Production travel API access would require provider approval and server-side credentials.
 
 ### Private travel albums
 
-Run `supabase/migrations/20261221000500_trip_memories.sql` once after the previous migrations. This creates a private Supabase Storage bucket with a 3 MiB per-image limit and JPEG/PNG/WebP MIME restrictions, and adds participant-only access policies. Install dependencies with `npm ci` before restarting Expo. From Memories or Travel album inside a trip, add a photo and optional caption. Accepted participants can view/upload; an uploader or organizer can edit captions and remove photos. Image URLs are signed for 10 minutes; refresh the album when they expire. There is no public sharing, video upload, or quota upgrade. Deleting a trip or account cascades metadata, but does not automatically remove physical Storage files; remove photos first or clean orphaned objects using the Supabase dashboard. The free storage and egress quotas still apply.
+Run `supabase/migrations/20261221000500_trip_memories.sql` once after the previous migrations. This creates a private Supabase Storage bucket with a 3 MiB per-image limit and JPEG/PNG/WebP MIME restrictions, and adds participant-only access policies. Install dependencies with `npm ci` before restarting Expo. From Memories or Album inside a trip, add a photo and optional caption. Accepted participants can view/upload; an uploader or organizer can edit captions and remove photos. Image URLs are signed for 10 minutes; refresh the album when they expire. There is no public sharing, video upload, or quota upgrade. Deleting a trip or account cascades metadata, but does not automatically remove physical Storage files; remove photos first or clean orphaned objects using the Supabase dashboard. The free storage and egress quotas still apply.
 
 ### Trip preparation checklist
 
-Run `supabase/migrations/20261221000600_trip_checklist.sql` once in Supabase SQL Editor. From an owned or joined trip, open Trip checklist. My checklist is private even from the organizer; Group checklist is visible to accepted members. Add optional starter tasks to the personal list, or create tasks by category. Shared tasks may be assigned to an accepted participant or anyone. The creator and organizer may edit/remove shared tasks; the creator, organizer, responsible participant or any participant for unassigned tasks may mark them complete. Progress counts all tasks in the selected list; Hide completed is a display filter. No notifications or deadline reminders yet.
+Run `supabase/migrations/20261221000600_trip_checklist.sql` once in Supabase SQL Editor. From an owned or joined trip, open Checklist. My checklist is private even from the organizer; Group checklist is visible to accepted members. Add optional starter tasks to the personal list, or create tasks by category. Shared tasks may be assigned to an accepted participant or anyone. The creator and organizer may edit/remove shared tasks; the creator, organizer, responsible participant or any participant for unassigned tasks may mark them complete. Progress counts all tasks in the selected list; Hide completed is a display filter. In-app assignment notifications are available after migration 009; no deadline reminders yet.
 
 ### Tickets and reservations
 
-Run `supabase/migrations/20261221000700_trip_reservations.sql` once. Open Tickets & reservations from an owned or joined trip. Record flights, trains, buses, accommodations, cars and activities manually, including dates, local departure/arrival times, provider and planned/confirmed/cancelled status. My bookings are private to their author; Group bookings expose schedules and notes to confirmed members. Booking references are stored only in personal rows, masked in the interface and protected by row-level security (not end-to-end encrypted). Do not enter passport, card or password data. Shared rows can be edited/deleted by their author or organizer. Records do not perform actual bookings, synchronize live schedules, or automatically update the itinerary/budget. Attachments are a separate future feature.
+Run `supabase/migrations/20261221000700_trip_reservations.sql` once. Open Reservations from an owned or joined trip. Record flights, trains, buses, accommodations, cars and activities manually, including dates, local departure/arrival times, provider and planned/confirmed/cancelled status. My bookings are private to their author; Group bookings expose schedules and notes to confirmed members. Booking references are stored only in personal rows, masked in the interface and protected by row-level security (not end-to-end encrypted). Do not enter passport, card or password data. Shared rows can be edited/deleted by their author or organizer. Records do not perform actual bookings, synchronize live schedules, or automatically update the itinerary/budget. Files can be saved separately under My documents after migration 008.
 
 ### Private travel documents
 
-Run `supabase/migrations/20261221000800_trip_documents.sql` once. Install updated dependencies with `npm ci`. Open My documents inside a trip. PDF/JPEG/PNG files up to 5 MiB may be uploaded with a title and category. The metadata and private Storage bucket are restricted to the uploader (including against the trip organizer). Uploads require accepted membership; own known object paths remain accessible to the uploader after leaving. Prepare download generates a 60-second signed attachment link; click Download now promptly. Native picker cache copies are discarded after reading. Files are not end-to-end encrypted or malware-scanned; do not upload passports, IDs, financial credentials or payment cards. Removing a document deletes the object before metadata. Deleting whole trips/accounts does not yet clean Storage objects automatically, so delete documents first or perform admin cleanup. Free Storage/egress quotas still apply. No sharing or offline vault.
+Run `supabase/migrations/20261221000800_trip_documents.sql` once. Install updated dependencies with `npm ci`. Open Documents inside a trip. PDF/JPEG/PNG files up to 5 MiB may be uploaded with a title and category. The metadata and private Storage bucket are restricted to the uploader (including against the trip organizer). Uploads require accepted membership; own known object paths remain accessible to the uploader after leaving. Prepare download generates a 60-second signed attachment link; click Download now promptly. Native picker cache copies are discarded after reading. Files are not end-to-end encrypted or malware-scanned; do not upload passports, IDs, financial credentials or payment cards. Removing a document deletes the object before metadata. Deleting whole trips/accounts does not yet clean Storage objects automatically, so delete documents first or perform admin cleanup. Free Storage/egress quotas still apply. No sharing or offline vault.
 
 ### In-app notifications
 
@@ -105,3 +93,8 @@ Run the rollback-only authorization regression suite with `psql ... -v ON_ERROR_
 ### Responsive visual refinement
 
 All three appearance preferences remain available in Profile. Web uses a left sidebar at viewport widths of 1050 px and above, and a bottom tab bar on narrower screens; native retains the bottom tabs. Shared cards, inputs, typography, and touch targets scale for smaller screens. Trip actions are grouped in a measured responsive grid; the create/edit form and trip list sit side by side when space permits. On narrower screens with existing trips, use New trip to expand the form. Album and theme previews use responsive grids, and the map height adapts to available screen height. No database migration or package changes are required.
+
+
+### Release preparation and automated tests
+
+Run `npm run validate` after installing Chromium with `npx playwright install chromium`. The E2E fixture suite is isolated from configured Supabase accounts. The web export command is `npm run build:web`; beta configuration can be checked via `npm run release:check`. App icon, favicon, native identifiers and EAS preview/production profiles are included. See [docs/QA.md](docs/QA.md) for the real-account/device test checklist and [docs/RELEASE.md](docs/RELEASE.md) for deployment preparation and unresolved public-release blockers. Build profiles are not a deployment, approval or purchase.

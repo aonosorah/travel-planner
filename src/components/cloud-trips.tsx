@@ -117,7 +117,7 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
           {label:'Checklist',icon:'check-square',route:'/checklist/[tripId]'},
           {label:'Reservations',icon:'bookmark',route:'/reservations/[tripId]'},
           {label:'Documents',icon:'file-text',route:'/documents/[tripId]'},
-        ] as const).map((item,index)=><Pressable key={item.route} accessibilityRole="button" disabled={busy} onPress={()=>router.push({pathname:item.route,params:{tripId:trip.id}})}
+        ] as const).map((item,index)=><Pressable key={item.route} accessibilityRole="button" accessibilityLabel={item.label} disabled={busy} onPress={()=>router.push({pathname:item.route,params:{tripId:trip.id}})}
           style={({pressed})=>({backgroundColor:index===0?theme.accentSoft:theme.background,borderColor:index===0?theme.accent:theme.border,borderWidth:1,borderRadius:theme.id==='editorial'?10:14,minHeight:78,padding:10,gap:8,justifyContent:'center',opacity:busy||pressed ? .65 : 1})}>
           <Feather name={item.icon} size={21} color={theme.accent}/>
           <Text style={{color:theme.ink,fontWeight:'700',fontSize:13}}>{item.label}</Text>

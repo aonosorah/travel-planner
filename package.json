@@ -26,6 +26,7 @@
     "react-native-webview": "14.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
@@ -37,7 +38,12 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "build:web": "expo export --platform web",
+    "test:e2e": "playwright test",
+    "test:report": "playwright show-report",
+    "validate": "npm run typecheck && npm run lint && npm run test:e2e",
+    "release:check": "node --env-file-if-exists=.env.local scripts/check-release.mjs"
   },
   "private": true
 }

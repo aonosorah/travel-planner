@@ -104,7 +104,7 @@ function AccountContent() {
   </Card>;
   return <Card>
     <Text style={styles.cardTitle}>{mode === 'signin' ? 'Welcome back' : 'Create your account'}</Text>
-    <Text style={styles.subtitle}>Your local drafts remain on this device until trip synchronization is added.</Text>
+    <Text style={styles.subtitle}>Your local drafts stay on this device. New account trips are saved separately.</Text>
     <Text style={styles.label}>Email</Text>
     <TextInput accessibilityLabel="Email" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" style={styles.input} value={email} onChangeText={setEmail} editable={!working} placeholder="you@example.com" placeholderTextColor={theme.muted} />
     <Text style={styles.label}>Password (at least 8 characters)</Text>

@@ -1,0 +1,143 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const owner='10000000-0000-4000-8000-000000000001';
+const tripId='20000000-0000-4000-8000-000000000001';
+const otherTrip='20000000-0000-4000-8000-000000000099';
+const user={id:owner,email:'tester@example.invalid',aud:'authenticated',role:'authenticated',created_at:'2026-01-01T00:00:00Z',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};
+const b64=(value:unknown)=>btoa(JSON.stringify(value)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+
+async function stubProject(page:Page){
+  const trips=[{id:tripId,owner_id:owner,destination:'Seoul, South Korea',travel_window:'April 2028',starts_on:null,ends_on:null,visibility:'friends',open_to_friends:true,created_at:'2026-01-01T00:00:00Z'}];
+  const calls:string[]=[];
+  await page.route('https://gachi-test.invalid/**',async route=>{
+    const req=route.request(),url=new URL(req.url()),method=req.method();
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,HEAD,OPTIONS','access-control-expose-headers':'content-range','content-type':'application/json'};
+    const json=(body:unknown,status=200)=>route.fulfill({status,headers,body:JSON.stringify(body)});
+    if(method==='OPTIONS')return route.fulfill({status:204,headers});
+    if(method==='HEAD')return route.fulfill({status:200,headers:{...headers,'content-range':'*/0'}});
+    if(url.pathname==='/auth/v1/token'){
+      const now=Math.floor(Date.now()/1000);
+      const access_token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:owner,aud:'authenticated',role:'authenticated',exp:now+3600,iat:now})+'.fixture';
+      return json({access_token,refresh_token:'fixture-refresh',token_type:'bearer',expires_in:3600,expires_at:now+3600,user});
+    }
+    if(url.pathname==='/auth/v1/user')return json(user);
+    if(url.pathname==='/auth/v1/logout')return route.fulfill({status:204,headers});
+    const table=url.pathname.split('/').at(-1);
+    calls.push(method+' '+table);
+    if(table==='trips'){
+      if(method==='POST'){
+        const data=req.postDataJSON();
+        trips.push({...trips[0],...data,id:'20000000-0000-4000-8000-000000000002'});
+        return route.fulfill({status:201,headers});
+      }
+      if(method==='DELETE'){
+        const id=url.searchParams.get('id')?.replace(/^eq\./,'');
+        const index=trips.findIndex(t=>t.id===id);
+        if(index>=0)trips.splice(index,1);
+        return json({id});
+      }
+      const id=url.searchParams.get('id')?.replace(/^eq\./,'');
+      const rows=id?trips.filter(t=>t.id===id):trips;
+      return json(req.headers().accept?.includes('vnd.pgrst.object')?rows[0]:rows);
+    }
+    if(table==='profiles'){
+      const profile={id:owner,username:'gachi_test',display_name:'Test traveler'};
+      return json(req.headers().accept?.includes('vnd.pgrst.object')?profile:[profile]);
+    }
+    if(method==='GET'&&[
+      'friendships','trip_members','trip_join_requests','trip_invitations','itinerary_items',
+      'trip_personal_expenses','trip_shared_expenses','trip_expense_shares','trip_stays','trip_stay_votes',
+      'trip_memories','trip_checklist_items','trip_reservations','trip_documents','notifications'
+    ].includes(table??''))return json([]);
+    return json({message:'Unexpected fixture request: '+method+' '+url.pathname},400);
+  });
+  // Do not exercise production maps/CDNs during deterministic smoke tests.
+  await page.route(/https:\/\/(?:unpkg\.com|tile\.openstreetmap\.org|geocoding-api\.open-meteo\.com)\//,route=>route.abort());
+  return calls;
+}
+
+async function assertNoHorizontalScroll(page:Page){
+  const size=await page.evaluate(()=>({viewport:innerWidth,body:document.body.scrollWidth,root:document.documentElement.scrollWidth}));
+  expect(size.body).toBeLessThanOrEqual(size.viewport+1);
+  expect(size.root).toBeLessThanOrEqual(size.viewport+1);
+}
+async function openTab(page:Page,name:string){
+  await page.getByRole('tab',{name,exact:true}).click();
+}
+test('guest: theme persistence, local draft create / reload / remove, navigation',async({page})=>{
+  await stubProject(page);
+  await page.goto('/');
+  await expect(page.getByText('Where to next?',{exact:true})).toBeVisible();
+  await openTab(page,'Profile');
+  for(const name of ['Editorial Explorer','Night Passport','Soft Social']){
+    const radio=page.getByRole('radio').filter({hasText:name});
+    await radio.click();
+    await expect(radio).toHaveAttribute('aria-checked','true');
+    await assertNoHorizontalScroll(page);
+  }
+  const night=page.getByRole('radio').filter({hasText:'Night Passport'});
+  await night.click();
+  await expect(night).toHaveAttribute('aria-checked','true');
+  await page.reload();
+  await expect(night).toHaveAttribute('aria-checked','true');
+  await openTab(page,'Trips');
+  await page.getByLabel('Destination',{exact:true}).fill('Kyoto test draft');
+  await page.getByLabel('Travel dates',{exact:true}).fill('April 2028');
+  await page.getByRole('button',{name:'Save trip',exact:true}).click();
+  await expect(page.getByText('Kyoto test draft',{exact:true})).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Kyoto test draft',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Remove',exact:true}).click();
+  await expect(page.getByText('Kyoto test draft',{exact:true})).toHaveCount(0);
+  await openTab(page,'Friends');
+  await expect(page.getByText('Sign in to connect',{exact:true})).toBeVisible();
+  await openTab(page,'Memories');
+  await expect(page.getByText('Your travel albums',{exact:true})).toBeVisible();
+  await openTab(page,'Home');
+  await assertNoHorizontalScroll(page);
+});
+
+test('signed-in fixture: all trip modules, create / delete, denied direct route, sign out',async({page})=>{
+  const calls=await stubProject(page);
+  await page.goto('/profile');
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(user.email,{exact:true})).toBeVisible();
+  await openTab(page,'Trips');
+  await expect(page.getByText('Seoul, South Korea',{exact:true}).filter({visible:true}).first()).toBeVisible();
+  const modules=[
+    ['Itinerary','itinerary','Your shared day-by-day travel plan.'],
+    ['Trip map','trip-map','Your places'],
+    ['Budget','budget','Plan your costs, keep personal spending private, and split shared expenses.'],
+    ['Stays','stays','Find your stay'],
+    ['Album','album','Private to your travel companions · 0 photos'],
+    ['Checklist','checklist','Ready for takeoff?'],
+    ['Reservations','reservations','Tickets & reservations'],
+    ['Documents','documents','My documents'],
+  ];
+  for(const [label,path,expected] of modules){
+    await page.getByRole('button',{name:label,exact:true}).click();
+    await expect(page).toHaveURL(new RegExp('/'+path+'/'+tripId));
+    await expect(page.getByText(expected,{exact:true}).filter({visible:true}).first()).toBeVisible();
+    await assertNoHorizontalScroll(page);
+    await openTab(page,'Trips');
+    await expect(page.getByText('Seoul, South Korea',{exact:true}).filter({visible:true}).first()).toBeVisible();
+  }
+  const newTrip=page.getByRole('button',{name:'+ New trip',exact:true});
+  if(await newTrip.isVisible())await newTrip.click();
+  await page.getByLabel('Destination',{exact:true}).fill('Lisbon fixture');
+  await page.getByRole('button',{name:'Save trip',exact:true}).click();
+  await expect(page.getByText('Lisbon fixture',{exact:true}).filter({visible:true})).toBeVisible();
+  expect(calls).toContain('POST trips');
+  const card=page.getByText('Lisbon fixture',{exact:true}).filter({visible:true}).locator('xpath=../../..');
+  await card.getByRole('button',{name:'Delete trip',exact:true}).click();
+  await page.getByRole('button',{name:'Confirm delete',exact:true}).click();
+  await expect(page.getByText('Lisbon fixture',{exact:true}).filter({visible:true})).toHaveCount(0);
+  expect(calls).toContain('DELETE trips');
+  await page.goto('/itinerary/'+otherTrip);
+  await expect(page.getByText('Itinerary is private',{exact:true})).toBeVisible();
+  await openTab(page,'Profile');
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();
+});
