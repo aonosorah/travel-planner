@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { ThemeProvider, useTheme } from '../components/theme';
+import { AuthProvider } from '../components/auth';
 
 const tabs = [
   { name: 'index', title: 'Home', icon: 'home' },
@@ -35,5 +36,5 @@ function Navigation() {
 }
 
 export default function Layout() {
-  return <ThemeProvider><Navigation /></ThemeProvider>;
+  return <ThemeProvider><AuthProvider><Navigation /></AuthProvider></ThemeProvider>;
 }

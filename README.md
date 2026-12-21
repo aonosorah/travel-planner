@@ -39,3 +39,14 @@ Never commit environment secrets or personal photos. Add only public client-side
 ## Appearance
 
 Three selectable themes are available in Profile → Appearance: Editorial Explorer, Soft Social (default), and Night Passport. Theme selection is independent of local trip drafts and is stored on the device. The Seoul hero images are generated travel inspiration, not user trip photos.
+
+## Supabase setup (phase 2)
+
+1. Create a Supabase project in your account. Do not use a production database for the first test.
+2. In Supabase SQL Editor, run the entire file `supabase/migrations/20261221000100_social_foundation.sql` once. Keep the `gachi_private` schema out of exposed API schemas.
+3. In the project's Connect/API settings copy the Project URL and public publishable key (`sb_publishable_...`).
+4. Copy `.env.example` to `.env.local`, set those two values, then restart Expo. Never put a secret or service_role key in an EXPO_PUBLIC variable.
+5. Enable email/password signup, keep email confirmation enabled, and set the Auth Site URL and allowed redirect URLs to your trusted app URL for confirmation links.
+6. Open Profile, register a test account, confirm the email and return to Profile to sign in. Choose a unique username.
+
+The app retains local trip drafts and themes. Auth and public profile editing are connected; database tables and policies for the social features are prepared but their UI, trip synchronization, preferences synchronization and private album storage are not implemented yet. Email confirmation requires returning to the app and signing in. Password recovery and native deep links are not implemented yet.

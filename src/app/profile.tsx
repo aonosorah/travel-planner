@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Pressable, Text, View } from 'react-native';
 import { themes, useTheme } from '../components/theme';
 import { Card, Heading, Screen, useAppStyles } from '../components/ui';
+import AccountCard from '../components/account-card';
 
 export default function Profile() {
   const { theme, selectTheme, ready, error } = useTheme();
@@ -37,6 +38,6 @@ export default function Profile() {
       })}
       {error ? <Text accessibilityRole="alert" style={{ color: theme.danger }}>{error}</Text> : null}
     </Card>
-    <Card><Text style={styles.cardTitle}>Your account</Text><Text style={styles.subtitle}>Local preview. Your trip drafts and appearance stay on this device.</Text></Card>
+    <AccountCard />
   </Screen>;
 }
