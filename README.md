@@ -54,3 +54,7 @@ The app retains local trip drafts and themes. Auth and public profile editing ar
 ### Friends
 
 After signing in and saving a username, use Friends to search an exact username or prefix, request a friendship, respond to incoming requests, cancel sent requests, and remove accepted friends. The page refreshes on focus or with its refresh button. No trip or album is published by creating a friendship. Test with two separately confirmed accounts (different browser profiles or windows); the original social migration is sufficient.
+
+### Shared trips
+
+Signed-in users now create, edit and delete trips in Supabase. New trips default to private; choose Friends to show them to accepted friends and enable Open to friends to accept join requests. Invite-only trips are visible to invitees and members. Owners manage incoming join requests and can invite accepted friends; accepting a request or invitation adds membership via the existing secured RPCs. Accepted participants retain access even if the owner changes feed visibility. Old device-local drafts are available under View local drafts and are never automatically published. Shared trip edits are owner-only; itinerary collaboration, member removal/leave controls, budgets and album uploads remain future phases.

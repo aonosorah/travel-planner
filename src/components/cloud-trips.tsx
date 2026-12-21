@@ -1,0 +1,204 @@
+import Feather from '@expo/vector-icons/Feather';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { cancelInvitation, createTrip, deleteTrip, editTrip, inviteFriend, loadTrips, removeJoinRequest, requestToJoin, respondToInvitation, respondToJoinRequest, type CloudTrip, type TripData, type TripForm, type Visibility } from '../lib/trips';
+import { useTheme } from './theme';
+import { Button, Card, Heading, Screen, useAppStyles } from './ui';
+
+const emptyForm: TripForm = { destination: '', travel_window: null, visibility: 'private', open_to_friends: false };
+const visibilityLabels: Record<Visibility, string> = { private: 'Private', friends: 'Friends', invite_only: 'Invite only' };
+function errorText(cause: unknown) {
+  return cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : 'Something went wrong. Please try again.';
+}
+function Action({ label, onPress, disabled, primary = false, danger = false }: { label: string; onPress: () => void; disabled: boolean; primary?: boolean; danger?: boolean }) {
+  const { theme } = useTheme();
+  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => ({
+    paddingVertical: 10, paddingHorizontal: 14, borderRadius: 20, backgroundColor: primary ? theme.accent : theme.background,
+    borderColor: primary ? theme.accent : theme.border, borderWidth: 1, opacity: pressed || disabled ? .6 : 1,
+  })}><Text style={{ color: primary ? theme.onAccent : danger ? theme.danger : theme.ink, fontSize: 13, fontWeight: '700' }}>{label}</Text></Pressable>;
+}
+
+export default function CloudTrips({ userId, onLocal }: { userId: string; onLocal: () => void }) {
+  const { theme } = useTheme();
+  const styles = useAppStyles();
+  const [data, setData] = useState<TripData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [working, setWorking] = useState(false);
+  const [form, setForm] = useState<TripForm>(emptyForm);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const generation = useRef(0);
+  const lock = useRef(false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const refresh = useCallback(async () => {
+    const version = ++generation.current;
+    setLoading(true);
+    try {
+      const updated = await loadTrips(userId);
+      if (generation.current === version) setData(updated);
+    } catch (cause) {
+      if (generation.current === version) setError(errorText(cause));
+    } finally {
+      if (generation.current === version) setLoading(false);
+    }
+  }, [userId]);
+  useFocusEffect(useCallback(() => {
+    void refresh();
+    return () => { generation.current++; };
+  }, [refresh]));
+
+  async function act(task: () => Promise<void>, message: string, after?: () => void) {
+    if (lock.current) return;
+    lock.current = true;
+    setWorking(true); setError(''); setNotice(''); setConfirm(null);
+    try {
+      await task();
+      after?.();
+      setNotice(message);
+      await refresh();
+    } catch (cause) { setError(errorText(cause)); }
+    finally { lock.current = false; setWorking(false); }
+  }
+
+  const busy = working || loading;
+  const name = (id: string) => {
+    if (id === userId) return 'You';
+    const p = data?.profiles.get(id);
+    return p?.display_name || (p?.username ? '@' + p.username : 'Traveler');
+  };
+  const owns = data?.trips.filter(t => t.owner_id === userId) ?? [];
+  const joined = data?.trips.filter(t => t.owner_id !== userId && data.members.some(m => m.trip_id === t.id && m.user_id === userId)) ?? [];
+  const discover = data?.trips.filter(t => t.owner_id !== userId && !joined.some(j => j.id === t.id)) ?? [];
+
+  function save() {
+    if (!form.destination.trim() || busy) return;
+    void act(() => editing ? editTrip(editing, userId, form) : createTrip(userId, form),
+      editing ? 'Trip updated.' : 'Trip saved to your account.',
+      () => { setEditing(null); setForm(emptyForm); });
+  }
+
+  function renderTrip(trip: CloudTrip, context: 'owner' | 'member' | 'discover') {
+    const members = data?.members.filter(m => m.trip_id === trip.id) ?? [];
+    const requests = data?.requests.filter(r => r.trip_id === trip.id) ?? [];
+    const invitations = data?.invitations.filter(i => i.trip_id === trip.id) ?? [];
+    const myRequest = requests.find(r => r.requester_id === userId);
+    const myInvitation = invitations.find(i => i.invitee_id === userId && i.status === 'pending');
+    const isFriend = data?.friends.some(f => f.id === trip.owner_id);
+    const pending = requests.filter(r => r.status === 'pending');
+    return <Card key={trip.id}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={styles.cardTitle}>{trip.destination}</Text>
+          <Text style={styles.subtitle}>{trip.travel_window || 'Dates not decided'} · {context === 'owner' ? 'Your trip' : 'By ' + name(trip.owner_id)}</Text>
+        </View>
+        <View style={{ backgroundColor: theme.accentSoft, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14 }}>
+          <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 11 }}>{visibilityLabels[trip.visibility]}</Text>
+        </View>
+      </View>
+      {context !== 'discover' && <Text style={styles.subtitle}>{members.length + 1} participant{members.length ? 's' : ''}{members.length ? ' · ' + [name(trip.owner_id), ...members.map(m => name(m.user_id))].join(', ') : ''}</Text>}
+      {context === 'member' && <Text style={{ color: theme.accent, fontWeight: '700' }}>You are going!</Text>}
+      {context === 'owner' && <>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Action label="Edit trip" disabled={busy} onPress={() => { setEditing(trip.id); scrollRef.current?.scrollTo({ y: 0, animated: true }); setForm({ destination: trip.destination, travel_window: trip.travel_window, visibility: trip.visibility, open_to_friends: trip.open_to_friends }); }} />
+          <Action label={expanded === trip.id ? 'Hide people' : 'Manage people' + (pending.length ? ` (${pending.length})` : '')} disabled={busy} onPress={() => setExpanded(expanded === trip.id ? null : trip.id)} />
+          <Action label="Delete trip" danger disabled={busy} onPress={() => setConfirm(trip.id)} />
+        </View>
+        {confirm === trip.id && <View style={{ gap: 8 }}>
+          <Text style={styles.subtitle}>Delete this trip and its requests, invitations and memberships?</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Action label="Confirm delete" danger disabled={busy} onPress={() => act(() => deleteTrip(trip.id, userId), 'Trip deleted.', () => { if (editing === trip.id) { setEditing(null); setForm(emptyForm); } })} />
+            <Action label="Cancel" disabled={busy} onPress={() => setConfirm(null)} />
+          </View>
+        </View>}
+        {expanded === trip.id && <>
+          <Text style={styles.label}>Join requests</Text>
+          {!pending.length && <Text style={styles.subtitle}>No pending requests.</Text>}
+          {pending.map(request => <View key={request.id} style={{ gap: 8, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 9 }}>
+            <Text style={styles.label}>{name(request.requester_id)}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Action label="Accept" primary disabled={busy} onPress={() => act(() => respondToJoinRequest(request.id, true), 'Traveler added to your trip.')} />
+              <Action label="Decline" disabled={busy} onPress={() => act(() => respondToJoinRequest(request.id, false), 'Request declined.')} />
+            </View>
+          </View>)}
+          <Text style={styles.label}>Invite friends</Text>
+          {trip.visibility === 'private' ? <Text style={styles.subtitle}>Change visibility to Friends or Invite only before inviting people.</Text> :
+            !data?.friends.length ? <Text style={styles.subtitle}>Add friends first.</Text> :
+            data.friends.map(friend => {
+              const invitation = invitations.find(i => i.invitee_id === friend.id);
+              const isMember = members.some(m => m.user_id === friend.id);
+              return <View key={friend.id} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <Text style={styles.label}>{name(friend.id)}</Text>
+                {isMember ? <Text style={styles.subtitle}>Going</Text> : invitation?.status === 'pending' ? <Action label="Cancel invitation" disabled={busy} onPress={() => act(() => cancelInvitation(invitation.id), 'Invitation canceled.')} /> : invitation?.status === 'declined' ? <Action label="Clear declined invite" disabled={busy} onPress={() => act(() => cancelInvitation(invitation.id), 'Invitation cleared.')} /> : invitation?.status === 'accepted' ? <Text style={styles.subtitle}>Invite accepted</Text> : <Action label="Invite" primary disabled={busy} onPress={() => act(() => inviteFriend(trip.id, friend.id), 'Invitation sent.')} />}
+              </View>;
+            })}
+        </>}
+      </>}
+      {context === 'discover' && <>
+        {myInvitation ? <View style={{ gap: 8 }}>
+          <Text style={styles.label}>You have been invited!</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Action label="Join trip" primary disabled={busy} onPress={() => act(() => respondToInvitation(myInvitation.id, true), 'You joined the trip!')} />
+            <Action label="Decline" disabled={busy} onPress={() => act(() => respondToInvitation(myInvitation.id, false), 'Invitation declined.')} />
+          </View>
+        </View> : myRequest?.status === 'pending' ? <View style={{ gap: 8 }}>
+          <Text style={styles.subtitle}>Waiting for trip organizer approval.</Text>
+          <Action label="Withdraw request" disabled={busy} onPress={() => act(() => removeJoinRequest(myRequest.id), 'Request withdrawn.')} />
+        </View> : myRequest?.status === 'declined' ? <View style={{ gap: 8 }}>
+          <Text style={styles.subtitle}>Request declined.</Text>
+          <Action label="Clear request" disabled={busy} onPress={() => act(() => removeJoinRequest(myRequest.id), 'Request cleared.')} />
+        </View> : trip.visibility === 'friends' && trip.open_to_friends && isFriend ? <Button label="I'd love to join!" disabled={busy || !!myRequest} onPress={() => act(() => requestToJoin(trip.id, userId), 'Join request sent.')} /> : <Text style={styles.subtitle}>Not accepting join requests right now.</Text>}
+      </>}
+    </Card>;
+  }
+
+  return <Screen scrollRef={scrollRef}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+      <View style={{ flex: 1 }}><Heading title="Trips" subtitle="Dream, plan and go together." /></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Refresh trips" disabled={busy} onPress={() => { setError(''); void refresh(); }} style={{ backgroundColor: theme.accentSoft, padding: 12, borderRadius: 19, opacity: busy ? .6 : 1 }}>
+        <Feather name="refresh-cw" color={theme.accent} size={20} />
+      </Pressable>
+    </View>
+    {error ? <Text accessibilityRole="alert" style={{ color: theme.danger }}>{error}</Text> : null}
+    {notice ? <Text accessibilityRole="alert" style={{ color: theme.accent, fontWeight: '600' }}>{notice}</Text> : null}
+    {loading && <ActivityIndicator color={theme.accent} />}
+    <Card>
+      <Text style={styles.cardTitle}>{editing ? 'Edit trip' : 'Create a trip'}</Text>
+      <Text style={styles.label}>Destination</Text>
+      <TextInput accessibilityLabel="Destination" style={styles.input} value={form.destination} onChangeText={destination => setForm(f => ({ ...f, destination }))} maxLength={100} placeholder="e.g. Seoul, South Korea" placeholderTextColor={theme.muted} />
+      <Text style={styles.label}>When? (Optional)</Text>
+      <TextInput accessibilityLabel="Travel dates" style={styles.input} value={form.travel_window ?? ''} onChangeText={travel_window => setForm(f => ({ ...f, travel_window }))} maxLength={60} placeholder="e.g. April 2028" placeholderTextColor={theme.muted} />
+      <Text style={styles.label}>Who can see this trip?</Text>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {(Object.keys(visibilityLabels) as Visibility[]).map(visibility => <Pressable key={visibility} accessibilityRole="radio" accessibilityState={{ checked: form.visibility === visibility }} onPress={() => setForm(f => ({ ...f, visibility, open_to_friends: visibility === 'friends' && f.open_to_friends }))} style={{ backgroundColor: form.visibility === visibility ? theme.accent : theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 20, padding: 12 }}>
+          <Text style={{ color: form.visibility === visibility ? theme.onAccent : theme.ink, fontWeight: '600' }}>{visibilityLabels[visibility]}</Text>
+        </Pressable>)}
+      </View>
+      <Text style={styles.subtitle}>{form.visibility === 'private' ? 'Hidden from the friends feed. Previously accepted participants retain access.' : form.visibility === 'friends' ? 'Accepted friends can see your plan.' : 'Visible to people you invite and accepted participants.'}</Text>
+      {form.visibility === 'friends' && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: form.open_to_friends }} onPress={() => setForm(f => ({ ...f, open_to_friends: !f.open_to_friends }))} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+        <Feather name={form.open_to_friends ? 'check-square' : 'square'} color={theme.accent} size={22} />
+        <View style={{ flex: 1 }}><Text style={styles.label}>Open to friends joining</Text><Text style={styles.subtitle}>You approve each request.</Text></View>
+      </Pressable>}
+      <Button label={working ? 'Please wait…' : editing ? 'Save changes' : 'Save trip'} onPress={save} disabled={busy || !data || !form.destination.trim()} />
+      {editing && <Action label="Cancel edit" disabled={working} onPress={() => { setEditing(null); setForm(emptyForm); }} />}
+    </Card>
+    <Text style={styles.cardTitle}>My trips ({owns.length})</Text>
+    {owns.map(t => renderTrip(t, 'owner'))}
+    {!loading && !owns.length && <Text style={styles.subtitle}>Your account trips appear here.</Text>}
+    <Text style={styles.cardTitle}>Trips I joined ({joined.length})</Text>
+    {joined.map(t => renderTrip(t, 'member'))}
+    {!loading && !joined.length && <Text style={styles.subtitle}>Accept an invitation or have a join request approved.</Text>}
+    <Text style={styles.cardTitle}>Friends&apos; plans &amp; invitations ({discover.length})</Text>
+    {discover.map(t => renderTrip(t, 'discover'))}
+    {!loading && !discover.length && <Text style={styles.subtitle}>Plans shared by your friends will appear here.</Text>}
+    <Card>
+      <Text style={styles.cardTitle}>Local drafts</Text>
+      <Text style={styles.subtitle}>Old ideas saved on this device are separate from your account. They are never published automatically.</Text>
+      <Button label="View local drafts" onPress={onLocal} disabled={working} />
+    </Card>
+  </Screen>;
+}
