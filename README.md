@@ -66,3 +66,7 @@ Run the second migration, `supabase/migrations/20261221000200_itinerary.sql`, on
 ### Trip budget
 
 Run the third migration, `supabase/migrations/20261221000300_trip_budget.sql`, once in the Supabase SQL Editor after the itinerary migration. Owners and accepted members can open Trip budget. Personal expenses are visible only to the account that created them; shared expenses and their allocated shares are visible to accepted trip members. The organizer or creator can edit/remove shared expenses. Planned and actual amounts are tracked separately, and shared expenses are split equally among selected participants with exact minor-unit rounding. Totals are grouped by currency; there is no currency conversion or automatic reimbursement. The recorded payer is informational.
+
+### Accommodation shortlist
+
+Run `supabase/migrations/20261221000400_trip_stays.sql` once after the budget migration. From an owned or joined trip, open Find your stay. The provider buttons open public hotel search websites; no booking API credentials, scraping, live rates or checkout are used. Save a hotel HTTPS link, optional neighborhood/notes, currency, manually quoted total cost and number of travelers covered. Participants can like/unlike any number of options; one vote per person per option. The organizer and the suggestion author may edit/delete saved options. Quotes are estimates, not bookings; the shortlist is private to accepted members. Add chosen hotel costs to Trip budget manually. Production travel API access would require provider approval and server-side credentials.
