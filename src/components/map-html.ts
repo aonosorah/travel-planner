@@ -1,5 +1,5 @@
 import { validPoint,type MapPin,type Point } from '../lib/trip-map';
-export type MapCanvasProps={pins:MapPin[];center:Point|null;onPick:(point:Point)=>void};
+export type MapCanvasProps={pins:MapPin[];center:Point|null;onPick:(point:Point)=>void;readOnly?:boolean};
 export function decodeMapPick(value:unknown):Point|null{
   try{
     const v=typeof value==='string'?JSON.parse(value):value;
@@ -7,7 +7,7 @@ export function decodeMapPick(value:unknown):Point|null{
   }catch{}
   return null;
 }
-export function mapHtml(pins:MapPin[],center:Point|null,native=false){
+export function mapHtml(pins:MapPin[],center:Point|null,native=false,readOnly=false){
   const safe=pins.filter(p=>validPoint(p.lat,p.lon)&&Number.isInteger(p.index)).map(p=>({lat:p.lat,lon:p.lon,index:p.index}));
   const data=JSON.stringify({pins:safe,center:center&&validPoint(center.lat,center.lon)?center:null}).replace(/</g,'\\u003c');
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -29,7 +29,7 @@ if(typeof L==='undefined'){document.getElementById('map').textContent='Map unava
    L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:el,iconSize:[29,29],iconAnchor:[14,14]})}).addTo(map);
  });
  let draft=null;
- map.on('click',e=>{
+ if(!${readOnly})map.on('click',e=>{
    const lat=e.latlng.lat,lon=((e.latlng.lng+180)%360+360)%360-180;
    if(Math.abs(lat)>85.05112878)return;
    if(draft)draft.setLatLng([lat,lon]);else{const el=document.createElement('div');el.className='number draft';el.textContent='+';draft=L.marker([lat,lon],{icon:L.divIcon({className:'',html:el,iconSize:[29,29],iconAnchor:[14,14]})}).addTo(map);}

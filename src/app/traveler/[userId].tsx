@@ -6,6 +6,7 @@ import { Pressable,Text,TextInput,View } from 'react-native';
 import { useAuth } from '../../components/auth';
 import { useTheme } from '../../components/theme';
 import { Button,Card,EmptyState,Heading,Screen,useAppStyles } from '../../components/ui';
+import { SocialPassport } from '../../components/social-passport';
 import { TravelerAvatar } from '../../components/traveler-avatar';
 import { blockUser,getTraveler,message,reportReasons,reportUser,type Traveler } from '../../lib/profiles';
 
@@ -50,6 +51,7 @@ function TravelerDetail({target,self}:{target:string;self:string}){
         {data.home_base?<View style={{flexDirection:'row',gap:10,alignItems:'center'}}><Feather name="map-pin" color={theme.accent} size={20}/><View style={{flex:1}}><Text style={styles.label}>{tr("Home base")}</Text><Text style={styles.subtitle}>{data.home_base}</Text></View></View>:null}
         {data.dream_destination?<View style={{flexDirection:'row',gap:10,alignItems:'center'}}><Feather name="compass" color={theme.accent} size={20}/><View style={{flex:1}}><Text style={styles.label}>{tr("Dream destination")}</Text><Text style={styles.subtitle}>{data.dream_destination}</Text></View></View>:null}
       </Card>
+      <SocialPassport key={target+':'+self} target={target} self={self}/>
       {target===self?<Button label={tr("Edit my profile")} onPress={()=>router.navigate('/profile')}/>:<Card>
         <Text style={styles.cardTitle}>{tr("Safety")}</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>

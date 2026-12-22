@@ -8,11 +8,12 @@ const otherTrip='20000000-0000-4000-8000-000000000099';
 const user={id:owner,email:'tester@example.invalid',aud:'authenticated',role:'authenticated',created_at:'2026-01-01T00:00:00Z',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};
 const b64=(value:unknown)=>btoa(JSON.stringify(value)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 
-async function stubProject(page:Page){
+async function stubProject(page:Page, savingsFixture=false){
   const trips=[{id:tripId,owner_id:owner,destination:'Seoul, South Korea',travel_window:'April 2028',starts_on:null,ends_on:null,visibility:'friends',open_to_friends:true,created_at:'2026-01-01T00:00:00Z'}];
   const calls:string[]=[];
   let vote:string|null=null;
   let shared=false;
+  const passport=new Map<string,{user_id:string;section:string;shared:boolean;entries:string[]}>();
   let profile={id:owner,username:'gachi_test',display_name:'Test traveler',bio:null,home_base:null,dream_destination:null,travel_style:null,avatar_path:null};
   await page.route('https://gachi-test.invalid/**',async route=>{
     const req=route.request(),url=new URL(req.url()),method=req.method();
@@ -51,6 +52,12 @@ async function stubProject(page:Page){
       return json(req.headers().accept?.includes('vnd.pgrst.object')?profile:[profile]);
     }
     if(table==='my_blocked_users')return json([]);
+    if(table==='profile_passport_sections'){
+      if(method==='POST'){const row=req.postDataJSON();passport.set(row.user_id+':'+row.section,row);return route.fulfill({status:201,headers});}
+      const target=url.searchParams.get('user_id')?.replace(/^eq\./,'');
+      return json([...passport.values()].filter(r=>r.user_id===target));
+    }
+    if(table==='passport_friend_count')return json(2);
     if(table==='rotate_trip_link'){shared=true;return json(inviteToken);}
     if(table==='request_trip_by_link')return json('pending');
     if(table==='trip_share_links'){if(method==='DELETE'){shared=false;return json([]);}return json(shared?[{token:inviteToken,expires_at:'2099-01-01T00:00:00Z'}]:[]);}
@@ -59,6 +66,12 @@ async function stubProject(page:Page){
     if(table==='itinerary_items'&&method==='GET'){
       const target=url.searchParams.get('trip_id');
       return json(target==='eq.'+tripId?[{id:activityId,trip_id:tripId,author_id:owner,title:'Palace fixture',activity_date:'2028-04-12',activity_time:'10:00:00',place:'Seoul',notes:null,status:'confirmed',created_at:'2026-01-01T00:00:00Z',latitude:null,longitude:null}]:[]);
+    }
+    if(savingsFixture&&method==='GET'){
+      const personal={id:'budget-personal',trip_id:tripId,title:'Flight',category:'transport',currency:'BRL',planned_minor:300000,actual_minor:350000,created_at:'2026-01-01T00:00:00Z'};
+      if(table==='trip_personal_expenses')return json([personal,{...personal,id:'budget-euro',currency:'EUR',planned_minor:10000,actual_minor:0}]);
+      if(table==='trip_shared_expenses')return json([{...personal,id:'budget-hotel',title:'Hotel',currency:'BRL',planned_minor:400000,actual_minor:0,created_by:owner,paid_by:null}]);
+      if(table==='trip_expense_shares')return json([{expense_id:'budget-hotel',user_id:owner,planned_minor:200000,actual_minor:0}]);
     }
     if(method==='GET'&&[
       'friendships','trip_members','trip_join_requests','trip_invitations','itinerary_items',
@@ -232,4 +245,68 @@ test('collaboration, offline export, currency and language switch',async({page})
   await page.goto('/join/'+inviteToken);
   await page.getByRole('button',{name:'Solicitar acesso',exact:true}).click();
   await expect(page.getByText('Pedido enviado. Aguarde a aprovação do organizador.',{exact:true})).toBeVisible();
+});
+
+test('savings calculator: personal and shared estimates, monthly target, currency and persistence',async({page})=>{
+  await stubProject(page,true);
+  await page.goto('/profile');
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(user.email,{exact:true})).toBeVisible();
+  await page.goto('/budget/'+tripId);
+  const card=page.getByText('Savings calculator',{exact:true}).locator('../..');
+  await expect(card.getByText('BRL 5,500.00',{exact:true}).first()).toBeVisible();
+  await card.getByLabel('Extra amount (not in budget)').fill('500');
+  await card.getByLabel('Already saved or covered').fill('1200');
+  await card.getByLabel('Months left to save').fill('12');
+  await expect(card.getByText('BRL 6,000.00',{exact:true})).toBeVisible();
+  await expect(card.getByText('BRL 4,800.00',{exact:true})).toBeVisible();
+  await expect(card.getByText('BRL 400.00',{exact:true})).toBeVisible();
+  await expect(card.getByText('Goal progress · 20%',{exact:true})).toBeVisible();
+  await card.getByRole('button',{name:'Save savings plan'}).click();
+  await expect(card.getByText('Savings plan saved.')).toBeVisible();
+  await card.getByRole('radio',{name:'EUR',exact:true}).click();
+  await expect(card.getByLabel('Already saved or covered')).toHaveValue('');
+  await expect(card.getByText('EUR 100.00',{exact:true}).first()).toBeVisible();
+  await card.getByRole('radio',{name:'BRL',exact:true}).click();
+  await expect(card.getByLabel('Already saved or covered')).toHaveValue('1200');
+  await page.reload();
+  await expect(card.getByLabel('Already saved or covered')).toHaveValue('1200');
+  await card.getByLabel('Months left to save').fill('0');
+  await expect(card.getByRole('button',{name:'Save savings plan'})).toBeDisabled();
+  await card.getByRole('button',{name:'Clear savings plan'}).click();
+  await expect(card.getByLabel('Already saved or covered')).toHaveValue('');
+  await expect(card.getByText('Savings plan cleared.')).toBeVisible();
+  await assertNoHorizontalScroll(page);
+});
+
+test('social passport: wishlist, country, independent sharing, reload',async({page})=>{
+  await stubProject(page);
+  await page.goto('/profile');
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(user.email,{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'My travel passport',exact:true}).click();
+  await expect(page.getByText('Travel passport',{exact:true})).toBeVisible();
+  const wish=page.getByText('Destination wishlist',{exact:true}).locator('../..');
+  await expect(wish.getByText('Only me',{exact:true})).toBeVisible();
+  await wish.getByLabel('Add destination',{exact:true}).fill('York');
+  await wish.getByRole('button',{name:'Add destination',exact:true}).click();
+  await expect(wish.getByText('York',{exact:true})).toBeVisible();
+  await wish.getByRole('button',{name:'Share with friends',exact:true}).click();
+  await expect(wish.getByText('Accepted friends',{exact:true})).toBeVisible();
+  const visited=page.getByText('Countries & territories visited',{exact:true}).locator('../..');
+  await visited.getByLabel('Search country or territory').fill('Brazil');
+  await visited.getByRole('button',{name:'+ Brazil',exact:true}).click();
+  await expect(visited.getByText('Brazil',{exact:true})).toBeVisible();
+  await expect(visited.getByText('Only me',{exact:true})).toBeVisible();
+  await page.reload();
+  await expect(wish.getByText('York',{exact:true})).toBeVisible();
+  await expect(wish.getByText('Accepted friends',{exact:true})).toBeVisible();
+  await expect(visited.getByText('Brazil',{exact:true})).toBeVisible();
+  await wish.getByRole('button',{name:'Make private',exact:true}).click();
+  await expect(wish.getByText('Only me',{exact:true})).toBeVisible();
+  await assertNoHorizontalScroll(page);
 });

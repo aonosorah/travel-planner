@@ -20,7 +20,7 @@ export default function Profile() {
   return <Screen>
     <Heading title={tr("Profile")} subtitle={tr("Make Gachi your own.")} />
     <View style={{flexDirection:wide?'row':'column',alignItems:wide?'flex-start':'stretch',gap:18}}>
-    <View style={{flex:wide?1.1:undefined,minWidth:0,gap:18}}><AccountCard /></View>
+    <View style={{flex:wide?1.1:undefined,minWidth:0,gap:18}}><AccountCard />{session&&<Card><Button label={locale==='pt-BR'?'Meu passaporte de viagens':'My travel passport'} onPress={()=>router.push({pathname:'/traveler/[userId]',params:{userId:session.user.id}})}/></Card>}</View>
     <View style={{flex:wide?1:undefined,minWidth:0,gap:18}}>
     {session&&<AccountSecurity key={"security:"+session.user.id}/>}
     {session&&<BlockedUsers key={"blocks:"+session.user.id} userId={session.user.id}/>}
