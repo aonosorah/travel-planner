@@ -24,3 +24,8 @@ function makeClient(): SupabaseClient | null {
   }
 }
 export const supabase = makeClient();
+
+export function temporaryAuthClient() {
+  if (!url || !key || !supabase) throw new Error('Connect Supabase first.');
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'gachi-temporary-auth' } });
+}

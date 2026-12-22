@@ -3,15 +3,22 @@ import { Pressable, Text, View } from 'react-native';
 import { themes, useTheme } from '../components/theme';
 import { Card, Heading, ResponsiveGrid, Screen, useAppLayout, useAppStyles } from '../components/ui';
 import AccountCard from '../components/account-card';
+import { AccountSecurity } from '../components/account-security';
+import { BlockedUsers } from '../components/blocked-users';
+import { useAuth } from '../components/auth';
 
 export default function Profile() {
   const { theme, selectTheme, ready, error } = useTheme();
   const styles = useAppStyles();
+  const {session}=useAuth();
   const {wide} = useAppLayout();
   return <Screen>
     <Heading title="Profile" subtitle="Make Gachi your own." />
     <View style={{flexDirection:wide?'row':'column',alignItems:wide?'flex-start':'stretch',gap:18}}>
-    <View style={{flex:wide?1.1:undefined,minWidth:0}}>
+    <View style={{flex:wide?1.1:undefined,minWidth:0,gap:18}}><AccountCard /></View>
+    <View style={{flex:wide?1:undefined,minWidth:0,gap:18}}>
+    {session&&<AccountSecurity key={"security:"+session.user.id}/>}
+    {session&&<BlockedUsers key={"blocks:"+session.user.id} userId={session.user.id}/>}
     <Card>
       <Text style={styles.cardTitle}>Appearance</Text>
       <Text style={styles.subtitle}>Choose a look for your entire app.</Text>
@@ -46,7 +53,6 @@ export default function Profile() {
       {error ? <Text accessibilityRole="alert" style={{ color: theme.danger }}>{error}</Text> : null}
     </Card>
     </View>
-    <View style={{flex:wide?1:undefined,minWidth:0}}><AccountCard /></View>
     </View>
   </Screen>;
 }

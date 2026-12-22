@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 
-export type PublicProfile = { id: string; username: string | null; display_name: string | null };
+export type PublicProfile = { id: string; username: string | null; display_name: string | null; avatar_path?: string | null };
 export type Friendship = {
   id: string;
   requester_id: string;
@@ -9,7 +9,7 @@ export type Friendship = {
   created_at: string;
 };
 export type Connection = { friendship: Friendship; person: PublicProfile | null };
-const profileFields = 'id, username, display_name';
+const profileFields = 'id, username, display_name, avatar_path';
 const friendshipFields = 'id, requester_id, recipient_id, status, created_at';
 
 function client() {

@@ -98,3 +98,7 @@ All three appearance preferences remain available in Profile. Web uses a left si
 ### Release preparation and automated tests
 
 Run `npm run validate` after installing Chromium with `npx playwright install chromium`. The E2E fixture suite is isolated from configured Supabase accounts. The web export command is `npm run build:web`; beta configuration can be checked via `npm run release:check`. App icon, favicon, native identifiers and EAS preview/production profiles are included. See [docs/QA.md](docs/QA.md) for the real-account/device test checklist and [docs/RELEASE.md](docs/RELEASE.md) for deployment preparation and unresolved public-release blockers. Build profiles are not a deployment, approval or purchase.
+
+## Profile and account security
+
+See [Account setup and moderation](docs/ACCOUNT.md) for migration 012, recovery email template, Edge Function deployment, avatar storage, block/report controls and QA.

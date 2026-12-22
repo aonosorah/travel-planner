@@ -9,13 +9,15 @@ const b64=(value:unknown)=>btoa(JSON.stringify(value)).replaceAll('+','-').repla
 async function stubProject(page:Page){
   const trips=[{id:tripId,owner_id:owner,destination:'Seoul, South Korea',travel_window:'April 2028',starts_on:null,ends_on:null,visibility:'friends',open_to_friends:true,created_at:'2026-01-01T00:00:00Z'}];
   const calls:string[]=[];
+  let profile={id:owner,username:'gachi_test',display_name:'Test traveler',bio:null,home_base:null,dream_destination:null,travel_style:null,avatar_path:null};
   await page.route('https://gachi-test.invalid/**',async route=>{
     const req=route.request(),url=new URL(req.url()),method=req.method();
     const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,HEAD,OPTIONS','access-control-expose-headers':'content-range','content-type':'application/json'};
     const json=(body:unknown,status=200)=>route.fulfill({status,headers,body:JSON.stringify(body)});
     if(method==='OPTIONS')return route.fulfill({status:204,headers});
     if(method==='HEAD')return route.fulfill({status:200,headers:{...headers,'content-range':'*/0'}});
-    if(url.pathname==='/auth/v1/token'){
+    if(url.pathname==='/auth/v1/recover')return json({});
+    if(url.pathname==='/auth/v1/token'||url.pathname==='/auth/v1/verify'){
       const now=Math.floor(Date.now()/1000);
       const access_token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:owner,aud:'authenticated',role:'authenticated',exp:now+3600,iat:now})+'.fixture';
       return json({access_token,refresh_token:'fixture-refresh',token_type:'bearer',expires_in:3600,expires_at:now+3600,user});
@@ -41,9 +43,10 @@ async function stubProject(page:Page){
       return json(req.headers().accept?.includes('vnd.pgrst.object')?rows[0]:rows);
     }
     if(table==='profiles'){
-      const profile={id:owner,username:'gachi_test',display_name:'Test traveler'};
+      if(method==='PATCH'){profile={...profile,...req.postDataJSON()};return json({id:owner});}
       return json(req.headers().accept?.includes('vnd.pgrst.object')?profile:[profile]);
     }
+    if(table==='my_blocked_users')return json([]);
     if(method==='GET'&&[
       'friendships','trip_members','trip_join_requests','trip_invitations','itinerary_items',
       'trip_personal_expenses','trip_shared_expenses','trip_expense_shares','trip_stays','trip_stay_votes',
@@ -140,4 +143,37 @@ test('signed-in fixture: all trip modules, create / delete, denied direct route,
   await openTab(page,'Profile');
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();
+});
+
+test('profile editing, recovery UI and password change',async({page})=>{
+  const calls=await stubProject(page);
+  await page.goto('/profile');
+  await page.getByRole('button',{name:'Forgot password?',exact:true}).click();
+  await page.getByLabel('Recovery email',{exact:true}).fill(user.email);
+  await page.getByRole('button',{name:'Send recovery code',exact:true}).click();
+  await page.getByLabel('Recovery code',{exact:true}).fill('123456');
+  await page.getByLabel('New password',{exact:true}).fill('new-password');
+  await page.getByLabel('Confirm new password',{exact:true}).fill('wrong-password');
+  await expect(page.getByRole('button',{name:'Reset password',exact:true})).toBeDisabled();
+  await page.getByLabel('Confirm new password',{exact:true}).fill('new-password');
+  await page.getByRole('button',{name:'Reset password',exact:true}).click();
+  await expect(page.getByText('Password reset. Sign in with your new password.')).toBeVisible();
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('new-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.getByLabel('Bio',{exact:true}).fill('I love discovering new cities.');
+  await page.getByLabel('Dream destination',{exact:true}).fill('Seoul');
+  await page.getByRole('radio',{name:'Culture',exact:true}).click();
+  await page.getByRole('button',{name:'Save profile',exact:true}).click();
+  await expect(page.getByText('Profile saved.',{exact:true})).toBeVisible();
+  expect(calls).toContain('PATCH profiles');
+  await page.getByRole('button',{name:'Change password',exact:true}).click();
+  await page.getByLabel('Current password',{exact:true}).fill('new-password');
+  await page.getByLabel('New password',{exact:true}).fill('another-password');
+  await page.getByLabel('Confirm new password',{exact:true}).fill('another-password');
+  await page.getByRole('button',{name:'Update password',exact:true}).click();
+  await expect(page.getByText('Your password has been changed.',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Delete account',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Permanently delete account',exact:true})).toBeDisabled();
+  await assertNoHorizontalScroll(page);
 });

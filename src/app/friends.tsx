@@ -1,3 +1,4 @@
+import { TravelerAvatar } from '../components/traveler-avatar';
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -15,15 +16,14 @@ function errorText(error: unknown) {
 function Person({ person }: { person: PublicProfile | null }) {
   const { theme } = useTheme();
   const display = person?.display_name || person?.username || 'Traveler';
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-    <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: theme.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 18, fontWeight: '700', color: theme.accent }}>{display.charAt(0).toUpperCase()}</Text>
+  return <Pressable accessibilityRole="button" accessibilityLabel={'View profile of '+display} disabled={!person} onPress={()=>{if(person)router.push({pathname:'/traveler/[userId]',params:{userId:person.id}});}} style={{ flexDirection:'row',alignItems:'center',gap:12,flex:1,minWidth:150 }}>
+    <TravelerAvatar name={display} path={person?.avatar_path} size={44}/>
+    <View style={{flex:1,gap:3}}>
+      <Text style={{color:theme.ink,fontSize:16,fontWeight:'700'}}>{display}</Text>
+      {person?.username?<Text style={{color:theme.muted,fontSize:13}}>@{person.username}</Text>:null}
     </View>
-    <View style={{ flex: 1, gap: 3 }}>
-      <Text style={{ color: theme.ink, fontSize: 16, fontWeight: '700' }}>{display}</Text>
-      {person?.username ? <Text style={{ color: theme.muted, fontSize: 13 }}>@{person.username}</Text> : null}
-    </View>
-  </View>;
+    {person&&<Feather name="chevron-right" size={16} color={theme.muted}/>}
+  </Pressable>;
 }
 
 function SmallAction({ label, onPress, disabled, primary = false, destructive = false }: {
@@ -88,6 +88,7 @@ function FriendsList({ userId }: { userId: string }) {
   }, [userId]);
 
   useFocusEffect(useCallback(() => {
+    setResults(null);
     void refresh();
     return () => { loadVersion.current++; };
   }, [refresh]));

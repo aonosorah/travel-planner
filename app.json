@@ -17,7 +17,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Gachi to select photos for your private travel albums.",
+          "photosPermission": "Allow Gachi to choose your profile photo and photos for your private travel albums.",
           "cameraPermission": false,
           "microphonePermission": false
         }
