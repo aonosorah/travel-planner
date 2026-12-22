@@ -1,12 +1,13 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocale } from "../../components/locale";
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../../components/auth';
 import { useTheme } from '../../components/theme';
 import { Button, Card, EmptyState, Heading, Screen, useAppStyles } from '../../components/ui';
-import { budgetTotals, categories, currencies, formatMoney, inputAmount, loadBudget, removeExpense, savePersonal, saveShared, type BudgetData, type Expense, type SharedExpense, type ExpenseForm } from '../../lib/budget';
+import { budgetTotals, categories, currencies, formatMoney, inputAmount, parseMinor, scale, loadBudget, removeExpense, savePersonal, saveShared, type BudgetData, type Currency, type Expense, type SharedExpense, type ExpenseForm } from '../../lib/budget';
 
 const blank: ExpenseForm = { title:'', category:'other',currency:'BRL',planned:'',actual:'' };
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -143,6 +144,7 @@ function Budget({tripId,userId}:{tripId:string;userId:string}) {
           <Text style={styles.subtitle}>{tr("Total shared actual:")} {formatMoney(t.sharedActual,currency)} {tr("· paid by you:")} {formatMoney(t.paidByMe,currency)}</Text>
         </Card>;
       })}
+      <SavingsCalculator data={data} userId={userId}/>
       <Card>
         <Text style={styles.cardTitle}>{editing?'Edit expense':tr("Add expense")}</Text>
         <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
@@ -193,4 +195,134 @@ function Budget({tripId,userId}:{tripId:string;userId:string}) {
       {!data.shared.length&&<Text style={styles.subtitle}>{tr("Split accommodation, transport and other shared costs with your travel friends.")}</Text>}
     </>}
   </Screen>;
+}
+
+// Savings estimates are separate from the expense ledger and never mix currencies.
+const savingLabels={
+  title:['Savings calculator','Calculadora de economia'],
+  subtitle:['Your expenses and your share of group costs, in one savings goal.','Suas despesas e sua parte dos custos em grupo, em uma única meta.'],
+  estimated:['Budget estimate','Estimativa do orçamento'],
+  additional:['Extra amount (not in budget)','Valor extra (fora do orçamento)'],
+  saved:['Already saved or covered','Já guardado ou pago'],
+  months:['Months left to save','Meses restantes para economizar'],
+  goal:['Total savings goal','Meta total da viagem'],
+  missing:['Still to save','Falta guardar'],
+  monthly:['Save per month','Guardar por mês'],
+  progress:['Goal progress','Progresso da meta'],
+  explanation:['Uses the higher of planned or actual cost for each expense and your own shared portion. Include only amounts not already in the budget as extras; count money saved or already paid just once.','Usa o maior valor entre planejado e real de cada despesa e somente a sua parte dos custos divididos. Inclua como extras apenas valores fora do orçamento; conte o dinheiro guardado ou já pago uma única vez.'],
+  currencies:['Currencies are calculated separately.','Cada moeda é calculada separadamente.'],
+  save:['Save savings plan','Salvar meta de economia'],
+  clear:['Clear savings plan','Limpar meta de economia'],
+  local:['Private on this device; does not sync to your friends or other devices.','Privado neste dispositivo; não sincroniza com amigos nem outros aparelhos.'],
+  invalid:['Use valid non-negative amounts and 1–120 whole months (or leave months blank).','Use valores não negativos e de 1 a 120 meses inteiros (ou deixe os meses em branco).'],
+  success:['Savings plan saved.','Meta de economia salva.'],
+  cleared:['Savings plan cleared.','Meta de economia limpa.'],
+  error:['Unable to access savings storage on this device.','Não foi possível acessar o armazenamento da meta neste dispositivo.'],
+} as const;
+type SavingLabel=keyof typeof savingLabels;
+type SavingInputs={extra:string;saved:string;months:string};
+const emptySavings:SavingInputs={extra:'',saved:'',months:''};
+
+function SavingsCalculator({data,userId}:{data:BudgetData;userId:string}){
+  const {locale}=useLocale();
+  const {theme}=useTheme();
+  const styles=useAppStyles();
+  const [currency,setCurrency]=useState<Currency>('BRL');
+  const t=(key:SavingLabel)=>savingLabels[key][locale==='pt-BR'?1:0];
+  const estimate=data.personal.filter(e=>e.currency===currency).reduce((n,e)=>n+Math.max(e.planned_minor,e.actual_minor),0)
+    +data.shared.filter(e=>e.currency===currency).reduce((n,e)=>{
+      const share=data.shares.find(s=>s.expense_id===e.id&&s.user_id===userId);
+      return n+(share?Math.max(share.planned_minor,share.actual_minor):0);
+    },0);
+  return <Card>
+    <View style={{flexDirection:'row',gap:10,alignItems:'center'}}>
+      <Feather name="target" size={24} color={theme.accent}/>
+      <Text style={[styles.cardTitle,{flex:1}]}>{t('title')}</Text>
+      <Feather name="lock" size={17} color={theme.muted}/>
+    </View>
+    <Text style={styles.subtitle}>{t('subtitle')}</Text>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>
+      {currencies.map(c=><Action key={c} label={c} active={c===currency} radio onPress={()=>setCurrency(c)}/>)}
+    </View>
+    <Text style={styles.subtitle}>{t('currencies')}</Text>
+    <SavingPlan key={currency} currency={currency} estimate={estimate} storageKey={'gachi:savings-v1:'+userId+':'+data.trip.id+':'+currency}/>
+  </Card>;
+}
+
+function SavingPlan({currency,estimate,storageKey}:{currency:Currency;estimate:number;storageKey:string}){
+  const {locale}=useLocale();
+  const {theme}=useTheme();
+  const styles=useAppStyles();
+  const [inputs,setInputs]=useState<SavingInputs>(emptySavings);
+  const [ready,setReady]=useState(false);
+  const [working,setWorking]=useState(false);
+  const [status,setStatus]=useState<SavingLabel|null>(null);
+  const lock=useRef(false);
+  const t=(key:SavingLabel)=>savingLabels[key][locale==='pt-BR'?1:0];
+  useEffect(()=>{
+    let active=true;
+    void AsyncStorage.getItem(storageKey).then(value=>{
+      if(!active||!value)return;
+      const parsed=JSON.parse(value) as Partial<SavingInputs>;
+      if(parsed&&typeof parsed.extra==='string'&&typeof parsed.saved==='string'&&typeof parsed.months==='string'){
+        setInputs({extra:parsed.extra.slice(0,16),saved:parsed.saved.slice(0,16),months:parsed.months.slice(0,3)});
+      }
+    }).catch(()=>{if(active)setStatus('error');}).finally(()=>{if(active)setReady(true);});
+    return()=>{active=false;};
+  },[storageKey]);
+  const money=(minor:number)=>new Intl.NumberFormat(locale,{style:'currency',currency,currencyDisplay:'code'}).format(minor/scale(currency));
+  let extra=0,saved=0,months=0,valid=true;
+  try{
+    extra=parseMinor(inputs.extra,currency);
+    saved=parseMinor(inputs.saved,currency);
+    if(inputs.months.trim()){
+      months=Number(inputs.months);
+      if(!/^\d+$/.test(inputs.months)||!Number.isInteger(months)||months<1||months>120)valid=false;
+    }
+  }catch{valid=false;}
+  const goal=estimate+extra,remaining=Math.max(0,goal-saved),progress=goal>0?Math.min(100,saved/goal*100):0;
+  function change(key:keyof SavingInputs,value:string){setInputs(old=>({...old,[key]:value}));setStatus(null);}
+  async function persist(clear=false){
+    if(lock.current||!ready||(!valid&&!clear))return;
+    lock.current=true;setWorking(true);setStatus(null);
+    try{
+      if(clear){await AsyncStorage.removeItem(storageKey);setInputs(emptySavings);setStatus('cleared');}
+      else{await AsyncStorage.setItem(storageKey,JSON.stringify(inputs));setStatus('success');}
+    }catch{setStatus('error');}
+    finally{lock.current=false;setWorking(false);}
+  }
+  return <View style={{gap:12}}>
+    <View style={{gap:3}}>
+      <Text style={styles.label}>{t('estimated')}</Text>
+      <Text style={{color:theme.ink,fontSize:19,fontWeight:'700'}}>{money(estimate)}</Text>
+    </View>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
+      {(['extra','saved','months'] as const).map(key=>{
+        const label=t(key==='extra'?'additional':key==='saved'?'saved':'months');
+        return <View key={key} style={{flex:1,flexBasis:150,gap:6}}>
+          <Text style={styles.label}>{label}</Text>
+          <TextInput style={styles.input} accessibilityLabel={label} keyboardType={key==='months'?'number-pad':'decimal-pad'} editable={ready&&!working} value={inputs[key]} maxLength={key==='months'?3:16} placeholder={key==='months'?'12':'0'} placeholderTextColor={theme.muted} onChangeText={v=>change(key,v)}/>
+        </View>;
+      })}
+    </View>
+    {!valid?<Text accessibilityRole="alert" style={{color:theme.danger}}>{t('invalid')}</Text>:<View style={{backgroundColor:theme.accentSoft,borderRadius:theme.radius,padding:16,gap:12}}>
+      <View style={{gap:3}}>
+        <Text style={styles.label}>{t('goal')}</Text>
+        <Text style={{color:theme.ink,fontSize:29,fontWeight:'700'}}>{money(goal)}</Text>
+      </View>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
+        <View style={{flex:1,flexBasis:125,gap:4}}><Text style={styles.label}>{t('missing')}</Text><Text style={{color:theme.ink,fontSize:20,fontWeight:'700'}}>{money(remaining)}</Text></View>
+        {months>0&&<View style={{flex:1,flexBasis:125,gap:4}}><Text style={styles.label}>{t('monthly')}</Text><Text style={{color:theme.ink,fontSize:20,fontWeight:'700'}}>{money(Math.ceil(remaining/months))}</Text></View>}
+      </View>
+      <View style={{gap:5}}>
+        <Text style={styles.label}>{t('progress')} · {Math.floor(progress)}%</Text>
+        <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.floor(progress)}} style={{height:9,backgroundColor:theme.surface,borderRadius:9,overflow:'hidden'}}><View style={{height:9,width:`${progress}%`,backgroundColor:theme.accent}}/></View>
+      </View>
+    </View>}
+    <Text style={styles.subtitle}>{t('explanation')}</Text>
+    <Button label={t('save')} onPress={()=>void persist()} disabled={!ready||working||!valid}/>
+    <Action label={t('clear')} onPress={()=>void persist(true)} disabled={!ready||working}/>
+    {status&&<Text accessibilityRole="alert" style={{color:status==='error'?theme.danger:theme.accent}}>{t(status)}</Text>}
+    <Text style={styles.subtitle}>{t('local')}</Text>
+  </View>;
 }
