@@ -1,3 +1,4 @@
+import { useLocale } from "../../components/locale";
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
@@ -20,14 +21,16 @@ function Action({ label,onPress,disabled=false,danger=false,active=false,radio=f
   })}><Text style={{fontSize:13,fontWeight:'700',color:active?theme.onAccent:danger?theme.danger:theme.ink}}>{label}</Text></Pressable>;
 }
 export default function BudgetRoute() {
+  const {t:tr}=useLocale();
   const {tripId}=useLocalSearchParams<{tripId:string}>();
   const {session,loading}=useAuth();
-  if(loading) return <Screen><EmptyState title="Loading your account" description="Please wait." /></Screen>;
-  if(!session||typeof tripId!=='string'||!uuid.test(tripId)) return <Screen><EmptyState title="Budget unavailable" description="Sign in and open a budget from your trips." /><Button label="Back to trips" onPress={()=>router.navigate('/trips')} /></Screen>;
+  if(loading) return <Screen><EmptyState title={tr("Loading your account")} description={tr("Please wait.")} /></Screen>;
+  if(!session||typeof tripId!=='string'||!uuid.test(tripId)) return <Screen><EmptyState title={tr("Budget unavailable")} description={tr("Sign in and open a budget from your trips.")} /><Button label={tr("Back to trips")} onPress={()=>router.navigate('/trips')} /></Screen>;
   return <Budget key={session.user.id+':'+tripId} tripId={tripId} userId={session.user.id}/>;
 }
 
 function Budget({tripId,userId}:{tripId:string;userId:string}) {
+  const {t:tr}=useLocale();
   const {theme}=useTheme();
   const styles=useAppStyles();
   const [data,setData]=useState<BudgetData|null>(null);
@@ -96,98 +99,98 @@ function Budget({tripId,userId}:{tripId:string;userId:string}) {
         <Feather name={shared?'users':'lock'} color={theme.accent} size={21}/>
       </View>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:16}}>
-        <View style={{flex:1,minWidth:125,gap:4}}><Text style={styles.subtitle}>Planned</Text><Text style={{fontWeight:'700',fontSize:18,color:theme.ink}}>{formatMoney(item.planned_minor,item.currency)}</Text></View>
-        <View style={{flex:1,minWidth:125,gap:4}}><Text style={styles.subtitle}>Actual</Text><Text style={{fontWeight:'700',fontSize:18,color:theme.ink}}>{formatMoney(item.actual_minor,item.currency)}</Text></View>
+        <View style={{flex:1,minWidth:125,gap:4}}><Text style={styles.subtitle}>{tr("Planned")}</Text><Text style={{fontWeight:'700',fontSize:18,color:theme.ink}}>{formatMoney(item.planned_minor,item.currency)}</Text></View>
+        <View style={{flex:1,minWidth:125,gap:4}}><Text style={styles.subtitle}>{tr("Actual")}</Text><Text style={{fontWeight:'700',fontSize:18,color:theme.ink}}>{formatMoney(item.actual_minor,item.currency)}</Text></View>
       </View>
       {original&&<>
-        {Boolean(original.paid_by)&&<Text style={styles.subtitle}>Paid by {name(original.paid_by)}</Text>}
-        <Text style={styles.label}>Equal split ({shares.length})</Text>
+        {Boolean(original.paid_by)&&<Text style={styles.subtitle}>{tr("Paid by")} {name(original.paid_by)}</Text>}
+        <Text style={styles.label}>{tr("Equal split (")}{shares.length})</Text>
         {shares.map((share,index)=><View key={share.user_id??'former-'+index} style={{borderTopWidth:1,borderTopColor:theme.border,paddingTop:8,flexDirection:'row',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:6}}>
           <Text style={styles.label}>{name(share.user_id)}</Text>
-          <Text style={styles.subtitle}>{formatMoney(share.planned_minor,item.currency)} plan · {formatMoney(share.actual_minor,item.currency)} actual</Text>
+          <Text style={styles.subtitle}>{formatMoney(share.planned_minor,item.currency)} {tr("plan ·")} {formatMoney(share.actual_minor,item.currency)} {tr("actual")}</Text>
         </View>)}
       </>}
       {editable&&<View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
-        <Action label="Edit" disabled={busy} onPress={()=>edit(item,shared)}/>
-        {confirm===item.id?<><Action label="Confirm delete" danger disabled={busy} onPress={()=>act(()=>removeExpense(tripId,item.id,shared),'Expense removed.',()=>{if(editing===item.id)reset();})}/><Action label="Cancel" onPress={()=>setConfirm(null)}/></>:<Action label="Delete" danger disabled={busy} onPress={()=>setConfirm(item.id)}/>}
+        <Action label={tr("Edit")} disabled={busy} onPress={()=>edit(item,shared)}/>
+        {confirm===item.id?<><Action label={tr("Confirm delete")} danger disabled={busy} onPress={()=>act(()=>removeExpense(tripId,item.id,shared),'Expense removed.',()=>{if(editing===item.id)reset();})}/><Action label={tr("Cancel")} onPress={()=>setConfirm(null)}/></>:<Action label={tr("Delete")} danger disabled={busy} onPress={()=>setConfirm(item.id)}/>}
       </View>}
     </Card>;
   }
 
   return <Screen scrollRef={scrollRef}>
-    <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Action label="← Trips" onPress={()=>router.navigate('/trips')}/><Action label="Refresh" disabled={busy} onPress={()=>{setError('');void refresh();}}/></View>
-    <Heading title={data?.trip.destination??'Trip budget'} subtitle="Plan your costs, keep personal spending private, and split shared expenses."/>
+    <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Action label={tr("← Trips")} onPress={()=>router.navigate('/trips')}/><Action label={tr("Refresh")} disabled={busy} onPress={()=>{setError('');void refresh();}}/></View>
+    <Heading title={data?.trip.destination??'Trip budget'} subtitle={tr("Plan your costs, keep personal spending private, and split shared expenses.")}/>
     {error?<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>:null}
     {notice?<Text accessibilityRole="alert" style={{color:theme.accent,fontWeight:'700'}}>{notice}</Text>:null}
     {loading&&<ActivityIndicator color={theme.accent}/>}
-    {!loading&&!data&&!error&&<EmptyState title="Budget is private" description="Join and be accepted to access the trip budget."/>}
+    {!loading&&!data&&!error&&<EmptyState title={tr("Budget is private")} description={tr("Join and be accepted to access the trip budget.")}/>}
     {data&&<>
-      <Text style={styles.cardTitle}>Your budget</Text>
-      {budgetTotals(data,userId).length===0&&<EmptyState title="Start planning" description="Add a planned or actual expense to see your totals."/>}
+      <Text style={styles.cardTitle}>{tr("Your budget")}</Text>
+      {budgetTotals(data,userId).length===0&&<EmptyState title={tr("Start planning")} description={tr("Add a planned or actual expense to see your totals.")}/>}
       {budgetTotals(data,userId).map(([currency,t])=>{
         const planned=t.personalPlanned+t.mySharePlanned, actual=t.personalActual+t.myShareActual;
         return <Card key={currency}>
-          <Text style={styles.label}>{currency} · your estimated &amp; actual costs</Text>
+          <Text style={styles.label}>{currency} {tr("· your estimated & actual costs")}</Text>
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:16}}>
-            <View style={{flex:1,minWidth:135,gap:4}}><Text style={styles.subtitle}>Planned</Text><Text style={{fontSize:25,fontWeight:'700',color:theme.ink}}>{formatMoney(planned,currency)}</Text></View>
-            <View style={{flex:1,minWidth:135,gap:4}}><Text style={styles.subtitle}>Actual</Text><Text style={{fontSize:25,fontWeight:'700',color:theme.ink}}>{formatMoney(actual,currency)}</Text></View>
+            <View style={{flex:1,minWidth:135,gap:4}}><Text style={styles.subtitle}>{tr("Planned")}</Text><Text style={{fontSize:25,fontWeight:'700',color:theme.ink}}>{formatMoney(planned,currency)}</Text></View>
+            <View style={{flex:1,minWidth:135,gap:4}}><Text style={styles.subtitle}>{tr("Actual")}</Text><Text style={{fontSize:25,fontWeight:'700',color:theme.ink}}>{formatMoney(actual,currency)}</Text></View>
           </View>
           {planned>0&&<View style={{gap:5}}>
             <View style={{height:7,borderRadius:4,backgroundColor:theme.accentSoft,overflow:'hidden'}}><View style={{height:7,width:`${Math.min(100,actual/planned*100)}%`,backgroundColor:actual>planned?theme.danger:theme.accent}}/></View>
             <Text style={{color:actual>planned?theme.danger:theme.muted,fontSize:13}}>{actual>planned?'Over planned by ':'Remaining planned amount: '}{formatMoney(Math.abs(planned-actual),currency)}</Text>
           </View>}
-          <Text style={styles.subtitle}>Personal actual: {formatMoney(t.personalActual,currency)} · your actual shared portion: {formatMoney(t.myShareActual,currency)}</Text>
-          <Text style={styles.subtitle}>Total shared actual: {formatMoney(t.sharedActual,currency)} · paid by you: {formatMoney(t.paidByMe,currency)}</Text>
+          <Text style={styles.subtitle}>{tr("Personal actual:")} {formatMoney(t.personalActual,currency)} {tr("· your actual shared portion:")} {formatMoney(t.myShareActual,currency)}</Text>
+          <Text style={styles.subtitle}>{tr("Total shared actual:")} {formatMoney(t.sharedActual,currency)} {tr("· paid by you:")} {formatMoney(t.paidByMe,currency)}</Text>
         </Card>;
       })}
       <Card>
-        <Text style={styles.cardTitle}>{editing?'Edit expense':'Add expense'}</Text>
+        <Text style={styles.cardTitle}>{editing?'Edit expense':tr("Add expense")}</Text>
         <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
-          <Action label="Personal" radio active={mode==='personal'} disabled={busy} onPress={()=>changeMode('personal')}/>
-          <Action label="Shared" radio active={mode==='shared'} disabled={busy} onPress={()=>changeMode('shared')}/>
+          <Action label={tr("Personal")} radio active={mode==='personal'} disabled={busy} onPress={()=>changeMode('personal')}/>
+          <Action label={tr("Shared")} radio active={mode==='shared'} disabled={busy} onPress={()=>changeMode('shared')}/>
         </View>
         <Text style={styles.subtitle}>{mode==='personal'?'Only you can see these entries.':'Accepted trip participants can see this record and its split.'}</Text>
-        <Text style={styles.label}>Expense</Text>
-        <TextInput accessibilityLabel="Expense title" style={styles.input} value={form.title} maxLength={100} placeholder="e.g. Hotel reservation" placeholderTextColor={theme.muted} onChangeText={title=>setForm(f=>({...f,title}))}/>
-        <Text style={styles.label}>Category</Text>
+        <Text style={styles.label}>{tr("Expense")}</Text>
+        <TextInput accessibilityLabel={tr("Expense title")} style={styles.input} value={form.title} maxLength={100} placeholder={tr("e.g. Hotel reservation")} placeholderTextColor={theme.muted} onChangeText={title=>setForm(f=>({...f,title}))}/>
+        <Text style={styles.label}>{tr("Category")}</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>
           {categories.map(category=><Action key={category} label={category} radio active={form.category===category} disabled={busy} onPress={()=>setForm(f=>({...f,category}))}/>)}
         </View>
-        <Text style={styles.label}>Currency</Text>
+        <Text style={styles.label}>{tr("Currency")}</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>
           {currencies.map(currency=><Action key={currency} label={currency} radio active={form.currency===currency} disabled={busy} onPress={()=>setForm(f=>({...f,currency}))}/>)}
         </View>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
           <View style={{flexGrow:1,flexBasis:135,gap:6}}>
-            <Text style={styles.label}>Planned amount</Text>
-            <TextInput accessibilityLabel="Planned amount" style={styles.input} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.muted} maxLength={16} value={form.planned} onChangeText={planned=>setForm(f=>({...f,planned}))}/>
+            <Text style={styles.label}>{tr("Planned amount")}</Text>
+            <TextInput accessibilityLabel={tr("Planned amount")} style={styles.input} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.muted} maxLength={16} value={form.planned} onChangeText={planned=>setForm(f=>({...f,planned}))}/>
           </View>
           <View style={{flexGrow:1,flexBasis:135,gap:6}}>
-            <Text style={styles.label}>Actual amount</Text>
-            <TextInput accessibilityLabel="Actual amount" style={styles.input} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.muted} maxLength={16} value={form.actual} onChangeText={actual=>setForm(f=>({...f,actual}))}/>
+            <Text style={styles.label}>{tr("Actual amount")}</Text>
+            <TextInput accessibilityLabel={tr("Actual amount")} style={styles.input} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={theme.muted} maxLength={16} value={form.actual} onChangeText={actual=>setForm(f=>({...f,actual}))}/>
           </View>
         </View>
         {mode==='shared'&&<>
-          <Text style={styles.label}>Split equally between</Text>
+          <Text style={styles.label}>{tr("Split equally between")}</Text>
           {data.participantIds.map(id=><Pressable key={id} accessibilityRole="checkbox" accessibilityState={{checked:selected.includes(id),disabled:busy}} disabled={busy} onPress={()=>setSelected(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id])} style={{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:7}}>
             <Feather name={selected.includes(id)?'check-square':'square'} color={theme.accent} size={20}/><Text style={styles.label}>{name(id)}</Text>
           </Pressable>)}
-          <Text style={styles.label}>Paid by (required for actual spending)</Text>
+          <Text style={styles.label}>{tr("Paid by (required for actual spending)")}</Text>
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-            <Action label="Not paid yet" radio active={payer===null} disabled={busy} onPress={()=>setPayer(null)}/>
+            <Action label={tr("Not paid yet")} radio active={payer===null} disabled={busy} onPress={()=>setPayer(null)}/>
             {data.participantIds.map(id=><Action key={id} label={name(id)} radio active={payer===id} disabled={busy} onPress={()=>setPayer(id)}/>)}
           </View>
-          {editing!==null&&<Text style={styles.subtitle}>Saving an edit updates the split for the participants selected above.</Text>}
+          {editing!==null&&<Text style={styles.subtitle}>{tr("Saving an edit updates the split for the participants selected above.")}</Text>}
         </>}
-        <Button label={working?'Saving…':editing?'Save changes':'Save expense'} onPress={save} disabled={busy||!form.title.trim()||(mode==='shared'&&!selected.length)}/>
-        {editing!==null&&<Action label="Cancel edit" onPress={reset} disabled={working}/>}
+        <Button label={working?tr("Saving…"):editing?tr("Save changes"):'Save expense'} onPress={save} disabled={busy||!form.title.trim()||(mode==='shared'&&!selected.length)}/>
+        {editing!==null&&<Action label={tr("Cancel edit")} onPress={reset} disabled={working}/>}
       </Card>
-      <Text style={styles.cardTitle}>Private expenses ({data.personal.length})</Text>
+      <Text style={styles.cardTitle}>{tr("Private expenses (")}{data.personal.length})</Text>
       {data.personal.map(item=>expenseCard(item,false))}
-      {!data.personal.length&&<Text style={styles.subtitle}>Personal expenses stay visible only to you.</Text>}
-      <Text style={styles.cardTitle}>Shared expenses ({data.shared.length})</Text>
+      {!data.personal.length&&<Text style={styles.subtitle}>{tr("Personal expenses stay visible only to you.")}</Text>}
+      <Text style={styles.cardTitle}>{tr("Shared expenses (")}{data.shared.length})</Text>
       {data.shared.map(item=>expenseCard(item,true))}
-      {!data.shared.length&&<Text style={styles.subtitle}>Split accommodation, transport and other shared costs with your travel friends.</Text>}
+      {!data.shared.length&&<Text style={styles.subtitle}>{tr("Split accommodation, transport and other shared costs with your travel friends.")}</Text>}
     </>}
   </Screen>;
 }

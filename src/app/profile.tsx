@@ -1,27 +1,41 @@
+import { router } from 'expo-router';
+import { useLocale } from '../components/locale';
+import { PushSettings } from '../components/push-settings';
 import Feather from '@expo/vector-icons/Feather';
 import { Pressable, Text, View } from 'react-native';
 import { themes, useTheme } from '../components/theme';
-import { Card, Heading, ResponsiveGrid, Screen, useAppLayout, useAppStyles } from '../components/ui';
+import { Button, Card, Heading, ResponsiveGrid, Screen, useAppLayout, useAppStyles } from '../components/ui';
 import AccountCard from '../components/account-card';
 import { AccountSecurity } from '../components/account-security';
 import { BlockedUsers } from '../components/blocked-users';
 import { useAuth } from '../components/auth';
 
 export default function Profile() {
+  const {t:tr}=useLocale();
   const { theme, selectTheme, ready, error } = useTheme();
   const styles = useAppStyles();
   const {session}=useAuth();
+  const {locale,selectLocale,ready:localeReady,t}=useLocale();
   const {wide} = useAppLayout();
   return <Screen>
-    <Heading title="Profile" subtitle="Make Gachi your own." />
+    <Heading title={tr("Profile")} subtitle={tr("Make Gachi your own.")} />
     <View style={{flexDirection:wide?'row':'column',alignItems:wide?'flex-start':'stretch',gap:18}}>
     <View style={{flex:wide?1.1:undefined,minWidth:0,gap:18}}><AccountCard /></View>
     <View style={{flex:wide?1:undefined,minWidth:0,gap:18}}>
     {session&&<AccountSecurity key={"security:"+session.user.id}/>}
     {session&&<BlockedUsers key={"blocks:"+session.user.id} userId={session.user.id}/>}
     <Card>
-      <Text style={styles.cardTitle}>Appearance</Text>
-      <Text style={styles.subtitle}>Choose a look for your entire app.</Text>
+      <Text style={styles.cardTitle}>{t('Language')}</Text>
+      <Text style={styles.subtitle}>{t('Choose your preferred language.')}</Text>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>
+        {(['en','pt-BR'] as const).map(l=><Pressable key={l} accessibilityRole="radio" accessibilityState={{checked:locale===l}} disabled={!localeReady} onPress={()=>selectLocale(l)} style={{padding:13,borderRadius:14,borderWidth:1,borderColor:locale===l?theme.accent:theme.border,backgroundColor:locale===l?theme.accentSoft:theme.background}}><Text style={styles.label}>{l==='en'?'English':'Português (Brasil)'}</Text></Pressable>)}
+      </View>
+    </Card>
+    {session&&<PushSettings key={'push:'+session.user.id}/>}
+    <Card><Button label={tr("Open offline itinerary")} onPress={()=>router.push('/offline')}/><Button label={tr("Privacy & terms")} onPress={()=>router.push('/privacy')}/></Card>
+    <Card>
+      <Text style={styles.cardTitle}>{tr("Appearance")}</Text>
+      <Text style={styles.subtitle}>{tr("Choose a look for your entire app.")}</Text>
       <ResponsiveGrid minItemWidth={260} maxColumns={2} gap={12}>
       {Object.values(themes).map(option => {
         const selected = theme.id === option.id;

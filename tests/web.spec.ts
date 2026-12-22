@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 
 const owner='10000000-0000-4000-8000-000000000001';
 const tripId='20000000-0000-4000-8000-000000000001';
+const inviteToken='30000000-0000-4000-8000-000000000001';
+const activityId='40000000-0000-4000-8000-000000000001';
 const otherTrip='20000000-0000-4000-8000-000000000099';
 const user={id:owner,email:'tester@example.invalid',aud:'authenticated',role:'authenticated',created_at:'2026-01-01T00:00:00Z',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};
 const b64=(value:unknown)=>btoa(JSON.stringify(value)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
@@ -9,6 +11,8 @@ const b64=(value:unknown)=>btoa(JSON.stringify(value)).replaceAll('+','-').repla
 async function stubProject(page:Page){
   const trips=[{id:tripId,owner_id:owner,destination:'Seoul, South Korea',travel_window:'April 2028',starts_on:null,ends_on:null,visibility:'friends',open_to_friends:true,created_at:'2026-01-01T00:00:00Z'}];
   const calls:string[]=[];
+  let vote:string|null=null;
+  let shared=false;
   let profile={id:owner,username:'gachi_test',display_name:'Test traveler',bio:null,home_base:null,dream_destination:null,travel_style:null,avatar_path:null};
   await page.route('https://gachi-test.invalid/**',async route=>{
     const req=route.request(),url=new URL(req.url()),method=req.method();
@@ -47,6 +51,15 @@ async function stubProject(page:Page){
       return json(req.headers().accept?.includes('vnd.pgrst.object')?profile:[profile]);
     }
     if(table==='my_blocked_users')return json([]);
+    if(table==='rotate_trip_link'){shared=true;return json(inviteToken);}
+    if(table==='request_trip_by_link')return json('pending');
+    if(table==='trip_share_links'){if(method==='DELETE'){shared=false;return json([]);}return json(shared?[{token:inviteToken,expires_at:'2099-01-01T00:00:00Z'}]:[]);}
+    if(table==='cast_itinerary_vote'){vote=req.postDataJSON().choice;return json(null);}
+    if(table==='itinerary_votes')return json(vote?[{item_id:activityId,user_id:owner,vote}]:[]);
+    if(table==='itinerary_items'&&method==='GET'){
+      const target=url.searchParams.get('trip_id');
+      return json(target==='eq.'+tripId?[{id:activityId,trip_id:tripId,author_id:owner,title:'Palace fixture',activity_date:'2028-04-12',activity_time:'10:00:00',place:'Seoul',notes:null,status:'confirmed',created_at:'2026-01-01T00:00:00Z',latitude:null,longitude:null}]:[]);
+    }
     if(method==='GET'&&[
       'friendships','trip_members','trip_join_requests','trip_invitations','itinerary_items',
       'trip_personal_expenses','trip_shared_expenses','trip_expense_shares','trip_stays','trip_stay_votes',
@@ -176,4 +189,47 @@ test('profile editing, recovery UI and password change',async({page})=>{
   await page.getByRole('button',{name:'Delete account',exact:true}).click();
   await expect(page.getByRole('button',{name:'Permanently delete account',exact:true})).toBeDisabled();
   await assertNoHorizontalScroll(page);
+});
+
+test('collaboration, offline export, currency and language switch',async({page})=>{
+  const calls=await stubProject(page);
+  await page.route('https://api.frankfurter.dev/**',route=>route.fulfill({json:[{base:'BRL',quote:'KRW',rate:250,date:'2026-12-22'}]}));
+  await page.goto('/profile');
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(user.email,{exact:true})).toBeVisible();
+  await openTab(page,'Trips');
+  await page.getByRole('button',{name:'Manage people',exact:true}).click();
+  await page.getByRole('button',{name:'Create link',exact:true}).click();
+  await expect(page.getByLabel('Invitation link',{exact:true})).toHaveValue(new RegExp(inviteToken));
+  await page.getByRole('button',{name:'Revoke link',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Create link',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Itinerary',exact:true}).click();
+  await page.getByRole('button',{name:'Count me in · 0',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Count me in · 1',exact:true})).toBeVisible();
+  expect(calls).toContain('POST cast_itinerary_vote');
+  await openTab(page,'Trips');
+  await page.getByRole('button',{name:'Travel tools',exact:true}).click();
+  await page.getByRole('button',{name:'Save offline itinerary',exact:true}).click();
+  await expect(page.getByText('Offline itinerary saved.',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Convert',exact:true}).click();
+  await expect(page.getByText('₩25,000',{exact:true})).toBeVisible();
+  await assertNoHorizontalScroll(page);
+  await page.getByText('Export & offline',{exact:true}).locator('..').getByRole('button',{name:'Open offline itinerary',exact:true}).click();
+  await expect(page).toHaveURL(/\/offline$/);
+  await expect(page.getByText('Saved at',{exact:false}).locator('..').getByText('Palace fixture',{exact:true})).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Palace fixture',{exact:true})).toBeVisible();
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download calendar (.ics)',exact:true}).click();
+  expect((await download).suggestedFilename()).toBe('gachi-itinerary.ics');
+  await openTab(page,'Profile');
+  await page.getByRole('radio',{name:'Português (Brasil)',exact:true}).click();
+  await expect(page.getByRole('tab',{name:'Viagens',exact:true})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('tab',{name:'Viagens',exact:true})).toBeVisible();
+  await page.goto('/join/'+inviteToken);
+  await page.getByRole('button',{name:'Solicitar acesso',exact:true}).click();
+  await expect(page.getByText('Pedido enviado. Aguarde a aprovação do organizador.',{exact:true})).toBeVisible();
 });

@@ -21,7 +21,9 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing",
+      "expo-notifications"
     ],
     "web": {
       "bundler": "metro",

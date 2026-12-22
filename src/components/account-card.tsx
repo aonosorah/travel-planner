@@ -1,3 +1,4 @@
+import { useLocale } from "./locale";
 import { useEffect, useState } from 'react';
 import { Text, TextInput, View, Pressable, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -15,6 +16,7 @@ export default function AccountCard() {
 }
 
 function AccountContent() {
+  const {t:tr}=useLocale();
   const { configured, loading, session } = useAuth();
   const { theme } = useTheme();
   const styles = useAppStyles();
@@ -121,75 +123,75 @@ function AccountContent() {
   }
 
   if (!configured) return <Card>
-    <Text style={styles.cardTitle}>Your account</Text>
-    <Text style={styles.subtitle}>Local preview. Connect a Supabase project to enable accounts. Nothing is published or shared yet.</Text>
+    <Text style={styles.cardTitle}>{tr("Your account")}</Text>
+    <Text style={styles.subtitle}>{tr("Local preview. Connect a Supabase project to enable accounts. Nothing is published or shared yet.")}</Text>
   </Card>;
-  if (loading) return <Card><Text style={styles.subtitle}>Loading your account…</Text></Card>;
+  if (loading) return <Card><Text style={styles.subtitle}>{tr("Loading your account…")}</Text></Card>;
   const feedback = <>
     {error ? <Text accessibilityRole="alert" style={{ color: theme.danger }}>{error}</Text> : null}
     {notice ? <Text accessibilityRole="alert" style={styles.subtitle}>{notice}</Text> : null}
   </>;
   if (session) return <Card>
     <View style={{backgroundColor:theme.accentSoft,borderRadius:theme.radius,padding:20,alignItems:'center',gap:8}}>
-      {asset?<Image accessibilityLabel="New profile photo preview" source={{uri:asset.uri}} style={{width:96,height:96,borderRadius:48}}/>:<TravelerAvatar name={name||username||'Traveler'} path={avatar} size={96}/>}
+      {asset?<Image accessibilityLabel={tr("New profile photo preview")} source={{uri:asset.uri}} style={{width:96,height:96,borderRadius:48}}/>:<TravelerAvatar name={name||username||'Traveler'} path={avatar} size={96}/>}
       <Text style={[styles.cardTitle,{textAlign:'center'}]}>{name||username||'Your traveler profile'}</Text>
       {username?<Text style={{color:theme.accent,fontWeight:'700'}}>@{username}</Text>:null}
-      {style?<Text style={styles.subtitle}>{style} traveler</Text>:null}
+      {style?<Text style={styles.subtitle}>{style} {tr("traveler")}</Text>:null}
       <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8}}>
-        <Button label="Choose photo" onPress={choosePhoto} disabled={!profileLoaded||working}/>
-        {avatar&&!asset?<Button label="Remove photo" onPress={()=>setRemovePhoto(true)} disabled={working}/>:null}
+        <Button label={tr("Choose photo")} onPress={choosePhoto} disabled={!profileLoaded||working}/>
+        {avatar&&!asset?<Button label={tr("Remove photo")} onPress={()=>setRemovePhoto(true)} disabled={working}/>:null}
       </View>
       {(asset||removePhoto)&&<View style={{gap:8,width:'100%'}}>
-        {removePhoto&&<Text style={styles.subtitle}>Remove your current profile photo?</Text>}
-        <Button label={removePhoto?'Confirm removal':'Save photo'} disabled={working} onPress={savePhoto}/>
-        <Button label="Cancel photo change" disabled={working} onPress={()=>{setAsset(null);setRemovePhoto(false);}}/>
+        {removePhoto&&<Text style={styles.subtitle}>{tr("Remove your current profile photo?")}</Text>}
+        <Button label={removePhoto?tr("Confirm removal"):tr("Save photo")} disabled={working} onPress={savePhoto}/>
+        <Button label={tr("Cancel photo change")} disabled={working} onPress={()=>{setAsset(null);setRemovePhoto(false);}}/>
       </View>}
     </View>
-    <Text style={styles.cardTitle}>About you</Text>
-    <Text style={styles.subtitle}>Your photo and traveler details are visible to signed-in travelers, except blocked accounts. Leave optional fields blank if you prefer.</Text>
-    <Text style={styles.label}>Username</Text>
-    <TextInput accessibilityLabel="Username" autoCapitalize="none" autoCorrect={false} style={styles.input} value={username} onChangeText={setUsername} maxLength={24} editable={profileLoaded && !working} placeholder="your_username" placeholderTextColor={theme.muted} />
-    <Text style={styles.label}>Display name</Text>
-    <TextInput accessibilityLabel="Display name" style={styles.input} value={name} onChangeText={setName} maxLength={80} editable={profileLoaded && !working} placeholder="Your name" placeholderTextColor={theme.muted} />
-    <Text style={styles.label}>Bio · {bio.length}/300</Text>
-    <TextInput accessibilityLabel="Bio" multiline style={[styles.input,{minHeight:88,textAlignVertical:'top'}]} value={bio} onChangeText={setBio} maxLength={300} editable={profileLoaded&&!working} placeholder="Tell your travel story…" placeholderTextColor={theme.muted}/>
-    <Text style={styles.label}>Home base (optional)</Text>
-    <TextInput accessibilityLabel="Home base" style={styles.input} value={base} onChangeText={setBase} maxLength={80} editable={profileLoaded&&!working} placeholder="City or country" placeholderTextColor={theme.muted}/>
-    <Text style={styles.label}>Dream destination</Text>
-    <TextInput accessibilityLabel="Dream destination" style={styles.input} value={dream} onChangeText={setDream} maxLength={100} editable={profileLoaded&&!working} placeholder="Where to next?" placeholderTextColor={theme.muted}/>
-    <Text style={styles.label}>Travel style</Text>
+    <Text style={styles.cardTitle}>{tr("About you")}</Text>
+    <Text style={styles.subtitle}>{tr("Your photo and traveler details are visible to signed-in travelers, except blocked accounts. Leave optional fields blank if you prefer.")}</Text>
+    <Text style={styles.label}>{tr("Username")}</Text>
+    <TextInput accessibilityLabel={tr("Username")} autoCapitalize="none" autoCorrect={false} style={styles.input} value={username} onChangeText={setUsername} maxLength={24} editable={profileLoaded && !working} placeholder={tr("your_username")} placeholderTextColor={theme.muted} />
+    <Text style={styles.label}>{tr("Display name")}</Text>
+    <TextInput accessibilityLabel={tr("Display name")} style={styles.input} value={name} onChangeText={setName} maxLength={80} editable={profileLoaded && !working} placeholder={tr("Your name")} placeholderTextColor={theme.muted} />
+    <Text style={styles.label}>{tr("Bio ·")} {bio.length}/300</Text>
+    <TextInput accessibilityLabel={tr("Bio")} multiline style={[styles.input,{minHeight:88,textAlignVertical:'top'}]} value={bio} onChangeText={setBio} maxLength={300} editable={profileLoaded&&!working} placeholder={tr("Tell your travel story…")} placeholderTextColor={theme.muted}/>
+    <Text style={styles.label}>{tr("Home base (optional)")}</Text>
+    <TextInput accessibilityLabel={tr("Home base")} style={styles.input} value={base} onChangeText={setBase} maxLength={80} editable={profileLoaded&&!working} placeholder={tr("City or country")} placeholderTextColor={theme.muted}/>
+    <Text style={styles.label}>{tr("Dream destination")}</Text>
+    <TextInput accessibilityLabel={tr("Dream destination")} style={styles.input} value={dream} onChangeText={setDream} maxLength={100} editable={profileLoaded&&!working} placeholder={tr("Where to next?")} placeholderTextColor={theme.muted}/>
+    <Text style={styles.label}>{tr("Travel style")}</Text>
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
       {travelStyles.map(option=><Pressable key={option} accessibilityRole="radio" accessibilityState={{checked:style===option}} disabled={!profileLoaded||working} onPress={()=>setStyle(style===option?null:option)} style={{padding:12,borderRadius:20,backgroundColor:style===option?theme.accentSoft:theme.background,borderWidth:1,borderColor:style===option?theme.accent:theme.border}}>
         <Text style={{color:style===option?theme.accent:theme.ink,fontWeight:'600'}}>{option}</Text>
       </Pressable>)}
     </View>
-    <Button label="Save profile" onPress={saveProfile} disabled={!profileLoaded || working} />
+    <Button label={tr("Save profile")} onPress={saveProfile} disabled={!profileLoaded || working} />
     {feedback}
   </Card>;
   if(mode==='recover')return <Card>
-    <Text style={styles.cardTitle}>Reset your password</Text>
-    <Text style={styles.subtitle}>Enter your account email and use the recovery code we send. No redirect required.</Text>
-    <TextInput accessibilityLabel="Recovery email" style={styles.input} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={value=>{setEmail(value);setSent(false);setCode('');}} editable={!working} placeholder="you@example.com" placeholderTextColor={theme.muted}/>
-    <Button label={sent?'Resend recovery code':'Send recovery code'} onPress={sendCode} disabled={working||!email.trim()}/>
+    <Text style={styles.cardTitle}>{tr("Reset your password")}</Text>
+    <Text style={styles.subtitle}>{tr("Enter your account email and use the recovery code we send. No redirect required.")}</Text>
+    <TextInput accessibilityLabel={tr("Recovery email")} style={styles.input} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={value=>{setEmail(value);setSent(false);setCode('');}} editable={!working} placeholder="you@example.com" placeholderTextColor={theme.muted}/>
+    <Button label={sent?'Resend recovery code':tr("Send recovery code")} onPress={sendCode} disabled={working||!email.trim()}/>
     {sent&&<>
-      <TextInput accessibilityLabel="Recovery code" style={styles.input} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={12} editable={!working} placeholder="Code from your email" placeholderTextColor={theme.muted}/>
-      <TextInput accessibilityLabel="New password" style={styles.input} secureTextEntry value={password} onChangeText={setPassword} editable={!working} placeholder="New password (8+ characters)" placeholderTextColor={theme.muted}/>
-      <TextInput accessibilityLabel="Confirm new password" style={styles.input} secureTextEntry value={repeat} onChangeText={setRepeat} editable={!working} placeholder="Confirm new password" placeholderTextColor={theme.muted}/>
-      <Button label="Reset password" onPress={recover} disabled={working||code.trim().length<6||password.length<8||password!==repeat}/>
+      <TextInput accessibilityLabel={tr("Recovery code")} style={styles.input} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={12} editable={!working} placeholder={tr("Code from your email")} placeholderTextColor={theme.muted}/>
+      <TextInput accessibilityLabel={tr("New password")} style={styles.input} secureTextEntry value={password} onChangeText={setPassword} editable={!working} placeholder={tr("New password (8+ characters)")} placeholderTextColor={theme.muted}/>
+      <TextInput accessibilityLabel={tr("Confirm new password")} style={styles.input} secureTextEntry value={repeat} onChangeText={setRepeat} editable={!working} placeholder={tr("Confirm new password")} placeholderTextColor={theme.muted}/>
+      <Button label={tr("Reset password")} onPress={recover} disabled={working||code.trim().length<6||password.length<8||password!==repeat}/>
     </>}
-    <Button label="Back to sign in" disabled={working} onPress={()=>{setMode('signin');setSent(false);setPassword('');setCode('');setRepeat('');setError('');setNotice('');}}/>
+    <Button label={tr("Back to sign in")} disabled={working} onPress={()=>{setMode('signin');setSent(false);setPassword('');setCode('');setRepeat('');setError('');setNotice('');}}/>
     {feedback}
   </Card>;
   return <Card>
-    <Text style={styles.cardTitle}>{mode === 'signin' ? 'Welcome back' : 'Create your account'}</Text>
-    <Text style={styles.subtitle}>Your local drafts stay on this device. New account trips are saved separately.</Text>
-    <Text style={styles.label}>Email</Text>
-    <TextInput accessibilityLabel="Email" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" style={styles.input} value={email} onChangeText={setEmail} editable={!working} placeholder="you@example.com" placeholderTextColor={theme.muted} />
-    <Text style={styles.label}>Password (at least 8 characters)</Text>
-    <TextInput accessibilityLabel="Password" secureTextEntry autoCapitalize="none" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} style={styles.input} value={password} onChangeText={setPassword} editable={!working} placeholder="Your password" placeholderTextColor={theme.muted} />
-    <Button label={working ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'} onPress={authenticate} disabled={working || !email.trim() || password.length < 8} />
-    <Button label={mode === 'signin' ? 'Create an account instead' : 'Back to sign in'} onPress={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); setNotice(''); }} disabled={working} />
-    {mode==='signin'&&<Button label="Forgot password?" disabled={working} onPress={()=>{setMode('recover');setPassword('');setError('');setNotice('');}}/>}
+    <Text style={styles.cardTitle}>{mode === 'signin' ? tr("Welcome back") : tr("Create your account")}</Text>
+    <Text style={styles.subtitle}>{tr("Your local drafts stay on this device. New account trips are saved separately.")}</Text>
+    <Text style={styles.label}>{tr("Email")}</Text>
+    <TextInput accessibilityLabel={tr("Email")} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" style={styles.input} value={email} onChangeText={setEmail} editable={!working} placeholder="you@example.com" placeholderTextColor={theme.muted} />
+    <Text style={styles.label}>{tr("Password (at least 8 characters)")}</Text>
+    <TextInput accessibilityLabel={tr("Password")} secureTextEntry autoCapitalize="none" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} style={styles.input} value={password} onChangeText={setPassword} editable={!working} placeholder={tr("Your password")} placeholderTextColor={theme.muted} />
+    <Button label={working ? tr("Please wait…") : mode === 'signin' ? tr("Sign in") : tr("Create account")} onPress={authenticate} disabled={working || !email.trim() || password.length < 8} />
+    <Button label={mode === 'signin' ? tr("Create an account instead") : tr("Back to sign in")} onPress={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); setNotice(''); }} disabled={working} />
+    {mode==='signin'&&<Button label={tr("Forgot password?")} disabled={working} onPress={()=>{setMode('recover');setPassword('');setError('');setNotice('');}}/>}
     {feedback}
   </Card>;
 }

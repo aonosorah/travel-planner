@@ -1,3 +1,4 @@
+import { useLocale } from "../components/locale";
 import { TravelerAvatar } from '../components/traveler-avatar';
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect } from 'expo-router';
@@ -40,21 +41,23 @@ function SmallAction({ label, onPress, disabled, primary = false, destructive = 
 }
 
 export default function Friends() {
+  const {t:tr}=useLocale();
   const { session, loading, configured } = useAuth();
   const { theme } = useTheme();
-  if (loading) return <Screen><Heading title="Friends" subtitle="Find your travel people." /><EmptyState title="Loading your account" description="Please wait a moment." /></Screen>;
+  if (loading) return <Screen><Heading title={tr("Friends")} subtitle={tr("Find your travel people.")} /><EmptyState title={tr("Loading your account")} description={tr("Please wait a moment.")} /></Screen>;
   if (!configured || !session) return <Screen>
-    <Heading title="Friends" subtitle="Find your travel people." />
+    <Heading title={tr("Friends")} subtitle={tr("Find your travel people.")} />
     <Card>
-      <Text style={{ fontSize: 17, fontWeight: '600', color: theme.ink }}>Your next adventure starts with a hello.</Text>
-      <Button label="Open profile" onPress={() => router.push('/profile')} />
+      <Text style={{ fontSize: 17, fontWeight: '600', color: theme.ink }}>{tr("Your next adventure starts with a hello.")}</Text>
+      <Button label={tr("Open profile")} onPress={() => router.push('/profile')} />
     </Card>
-    <EmptyState title="Sign in to connect" description={configured ? 'Create an account or sign in from Profile to find friends.' : 'Connect Supabase and sign in to enable friend requests.'} />
+    <EmptyState title={tr("Sign in to connect")} description={configured ? 'Create an account or sign in from Profile to find friends.' : 'Connect Supabase and sign in to enable friend requests.'} />
   </Screen>;
   return <FriendsList key={session.user.id} userId={session.user.id} />;
 }
 
 function FriendsList({ userId }: { userId: string }) {
+  const {t:tr}=useLocale();
   const { theme } = useTheme();
   const styles = useAppStyles();
   const [me, setMe] = useState<PublicProfile | null>(null);
@@ -130,8 +133,8 @@ function FriendsList({ userId }: { userId: string }) {
 
   return <Screen>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-      <View style={{ flex: 1 }}><Heading title="Friends" subtitle="Good trips begin with good company." /></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Refresh friends" disabled={busy} onPress={refresh} style={{ backgroundColor: theme.accentSoft, padding: 12, borderRadius: 19, opacity: busy ? .5 : 1 }}>
+      <View style={{ flex: 1 }}><Heading title={tr("Friends")} subtitle={tr("Good trips begin with good company.")} /></View>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr("Refresh friends")} disabled={busy} onPress={refresh} style={{ backgroundColor: theme.accentSoft, padding: 12, borderRadius: 19, opacity: busy ? .5 : 1 }}>
         <Feather name="refresh-cw" size={20} color={theme.accent} />
       </Pressable>
     </View>
@@ -139,61 +142,61 @@ function FriendsList({ userId }: { userId: string }) {
     {notice ? <Text accessibilityRole="alert" style={{ color: theme.accent, fontSize: 14, fontWeight: '600' }}>{notice}</Text> : null}
     {loading && <ActivityIndicator color={theme.accent} />}
     {!loading && me && !me.username ? <Card>
-      <Text style={styles.cardTitle}>Choose your username first</Text>
-      <Text style={styles.subtitle}>Your friends will use it to find you.</Text>
-      <Button label="Complete profile" onPress={() => router.push('/profile')} />
+      <Text style={styles.cardTitle}>{tr("Choose your username first")}</Text>
+      <Text style={styles.subtitle}>{tr("Your friends will use it to find you.")}</Text>
+      <Button label={tr("Complete profile")} onPress={() => router.push('/profile')} />
     </Card> : null}
     <Card>
-      <Text style={styles.cardTitle}>Find friends</Text>
-      <TextInput accessibilityLabel="Search username" style={styles.input} autoCapitalize="none" autoCorrect={false}
+      <Text style={styles.cardTitle}>{tr("Find friends")}</Text>
+      <TextInput accessibilityLabel={tr("Search username")} style={styles.input} autoCapitalize="none" autoCorrect={false}
         placeholder="@username" placeholderTextColor={theme.muted} value={query} maxLength={25}
         onChangeText={text => { searchVersion.current++; setQuery(text); setResults(null); setSearching(false); setError(''); }}
         onSubmitEditing={search} returnKeyType="search" />
-      <Button label={searching ? 'Searching…' : 'Search'} onPress={search} disabled={searching || query.trim().replace(/^@/, '').length < 2} />
-      {results?.length === 0 ? <Text style={styles.subtitle}>No matching travelers found.</Text> : null}
+      <Button label={searching ? 'Searching…' : tr("Search")} onPress={search} disabled={searching || query.trim().replace(/^@/, '').length < 2} />
+      {results?.length === 0 ? <Text style={styles.subtitle}>{tr("No matching travelers found.")}</Text> : null}
       {results?.map(person => {
         const connected = connections.find(item => item.friendship.requester_id === person.id || item.friendship.recipient_id === person.id);
         const status = connected?.friendship.status === 'accepted' ? 'Friends' : connected ? 'Request pending' : null;
         return <View key={person.id} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingTop: 12, borderTopWidth: 1, borderColor: theme.border }}>
           <Person person={person} />
-          {status ? <Text style={{ color: theme.muted, fontSize: 13, fontWeight: '600' }}>{status}</Text> : <SmallAction label="Add friend" primary disabled={busy || !me?.username} onPress={() => act(() => requestFriend(userId, person.id), 'Friend request sent.')} />}
+          {status ? <Text style={{ color: theme.muted, fontSize: 13, fontWeight: '600' }}>{status}</Text> : <SmallAction label={tr("Add friend")} primary disabled={busy || !me?.username} onPress={() => act(() => requestFriend(userId, person.id), 'Friend request sent.')} />}
         </View>;
       })}
     </Card>
     <Card>
-      <Text style={styles.cardTitle}>Requests received ({inbound.length})</Text>
-      {!inbound.length && <Text style={styles.subtitle}>No new requests.</Text>}
+      <Text style={styles.cardTitle}>{tr("Requests received (")}{inbound.length})</Text>
+      {!inbound.length && <Text style={styles.subtitle}>{tr("No new requests.")}</Text>}
       {inbound.map(item => <View key={item.friendship.id} style={{ gap: 10, paddingTop: 12, borderTopWidth: 1, borderColor: theme.border }}>
         <Person person={item.person} />
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          <SmallAction label="Accept" primary disabled={busy} onPress={() => act(() => acceptFriend(userId, item.friendship.id), 'You are now friends!')} />
-          <SmallAction label="Decline" disabled={busy} onPress={() => act(() => removeConnection(item.friendship.id), 'Request declined.')} />
+          <SmallAction label={tr("Accept")} primary disabled={busy} onPress={() => act(() => acceptFriend(userId, item.friendship.id), 'You are now friends!')} />
+          <SmallAction label={tr("Decline")} disabled={busy} onPress={() => act(() => removeConnection(item.friendship.id), 'Request declined.')} />
         </View>
       </View>)}
     </Card>
     <Card>
-      <Text style={styles.cardTitle}>Your friends ({accepted.length})</Text>
-      {!accepted.length && <Text style={styles.subtitle}>Once a request is accepted, your friend appears here.</Text>}
+      <Text style={styles.cardTitle}>{tr("Your friends (")}{accepted.length})</Text>
+      {!accepted.length && <Text style={styles.subtitle}>{tr("Once a request is accepted, your friend appears here.")}</Text>}
       {accepted.map(item => <View key={item.friendship.id} style={{ gap: 10, paddingTop: 12, borderTopWidth: 1, borderColor: theme.border }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <Person person={item.person} />
-          {confirm !== item.friendship.id && <SmallAction label="Remove" destructive disabled={busy} onPress={() => setConfirm(item.friendship.id)} />}
+          {confirm !== item.friendship.id && <SmallAction label={tr("Remove")} destructive disabled={busy} onPress={() => setConfirm(item.friendship.id)} />}
         </View>
         {confirm === item.friendship.id && <View style={{ gap: 8 }}>
-          <Text style={styles.subtitle}>Remove this friendship?</Text>
+          <Text style={styles.subtitle}>{tr("Remove this friendship?")}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <SmallAction label="Confirm remove" destructive disabled={busy} onPress={() => act(() => removeConnection(item.friendship.id), 'Friend removed.')} />
-            <SmallAction label="Cancel" disabled={busy} onPress={() => setConfirm(null)} />
+            <SmallAction label={tr("Confirm remove")} destructive disabled={busy} onPress={() => act(() => removeConnection(item.friendship.id), 'Friend removed.')} />
+            <SmallAction label={tr("Cancel")} disabled={busy} onPress={() => setConfirm(null)} />
           </View>
         </View>}
       </View>)}
     </Card>
     <Card>
-      <Text style={styles.cardTitle}>Sent requests ({outbound.length})</Text>
-      {!outbound.length && <Text style={styles.subtitle}>No pending requests sent.</Text>}
+      <Text style={styles.cardTitle}>{tr("Sent requests (")}{outbound.length})</Text>
+      {!outbound.length && <Text style={styles.subtitle}>{tr("No pending requests sent.")}</Text>}
       {outbound.map(item => <View key={item.friendship.id} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingTop: 12, borderTopWidth: 1, borderColor: theme.border }}>
         <Person person={item.person} />
-        <SmallAction label="Cancel request" disabled={busy} onPress={() => act(() => removeConnection(item.friendship.id), 'Request canceled.')} />
+        <SmallAction label={tr("Cancel request")} disabled={busy} onPress={() => act(() => removeConnection(item.friendship.id), 'Request canceled.')} />
       </View>)}
     </Card>
   </Screen>;

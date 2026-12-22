@@ -2,6 +2,7 @@ import { Children, useMemo, useState, type ReactNode, type RefObject, type Compo
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme, type Theme } from './theme';
+import { useLocale } from './locale';
 
 export const SIDEBAR_WIDTH = 220;
 export const DESKTOP_BREAKPOINT = 1050;
@@ -58,7 +59,8 @@ export function ResponsiveGrid({ children, minItemWidth = 300, maxColumns = 3, g
 
 export function Button({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
   const styles = useAppStyles();
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.button, disabled && { opacity: 0.48 }, pressed && { opacity: 0.78 }]}><Text style={styles.buttonText}>{label}</Text></Pressable>;
+  const {t}=useLocale();
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.button, disabled && { opacity: 0.48 }, pressed && { opacity: 0.78 }]}><Text style={styles.buttonText}>{t(label)}</Text></Pressable>;
 }
 
 export function EmptyState({ title, description }: { title: string; description: string }) {

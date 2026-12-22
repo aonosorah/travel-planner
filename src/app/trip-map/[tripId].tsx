@@ -1,3 +1,4 @@
+import { useLocale } from "../../components/locale";
 import Feather from '@expo/vector-icons/Feather';
 import { router,useFocusEffect,useLocalSearchParams } from 'expo-router';
 import { useCallback,useMemo,useRef,useState,type ComponentRef } from 'react';
@@ -14,13 +15,15 @@ function Action({label,onPress,disabled=false,active=false}:{label:string;onPres
 }
 function message(cause:unknown){return cause&&typeof cause==='object'&&'message' in cause&&typeof cause.message==='string'?cause.message:'Unable to load or save the map.';}
 export default function TripMapRoute(){
+  const {t:tr}=useLocale();
   const {tripId}=useLocalSearchParams<{tripId:string}>();
   const {session,loading}=useAuth();
-  if(loading)return <Screen><Heading title="Trip map" subtitle="Loading your account…"/></Screen>;
-  if(!session||typeof tripId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tripId))return <Screen><EmptyState title="Map unavailable" description="Sign in and open a trip."/><Button label="Back to trips" onPress={()=>router.navigate('/trips')}/></Screen>;
+  if(loading)return <Screen><Heading title={tr("Trip map")} subtitle={tr("Loading your account…")}/></Screen>;
+  if(!session||typeof tripId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tripId))return <Screen><EmptyState title={tr("Map unavailable")} description={tr("Sign in and open a trip.")}/><Button label={tr("Back to trips")} onPress={()=>router.navigate('/trips')}/></Screen>;
   return <TripMap key={session.user.id+':'+tripId} tripId={tripId} userId={session.user.id}/>;
 }
 function TripMap({tripId,userId}:{tripId:string;userId:string}){
+  const {t:tr}=useLocale();
   const {theme}=useTheme();const styles=useAppStyles();
   const [data,setData]=useState<TripMapData|null>(null),[loading,setLoading]=useState(true),[working,setWorking]=useState(false);
   const [error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -57,41 +60,41 @@ function TripMap({tripId,userId}:{tripId:string;userId:string}){
   function save(){try{void store(parsePoint(lat,lon));}catch(cause){setError(message(cause));}}
   return <Screen scrollRef={scroll}>
     <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}>
-      <Action label="← Itinerary" onPress={()=>router.navigate({pathname:'/itinerary/[tripId]',params:{tripId}})}/>
-      <Action label="Refresh" disabled={busy} onPress={()=>{setError('');void refresh();}}/>
+      <Action label={tr("← Itinerary")} onPress={()=>router.navigate({pathname:'/itinerary/[tripId]',params:{tripId}})}/>
+      <Action label={tr("Refresh")} disabled={busy} onPress={()=>{setError('');void refresh();}}/>
     </View>
-    <Heading title="Your places" subtitle={data?data.trip.destination+' · Shared itinerary map':'See where your itinerary takes you.'}/>
+    <Heading title={tr("Your places")} subtitle={data?data.trip.destination+' · Shared itinerary map':'See where your itinerary takes you.'}/>
     {error!==''&&<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>}
     {notice!==''&&<Text accessibilityRole="alert" style={{color:theme.accent}}>{notice}</Text>}
     {loading&&<ActivityIndicator color={theme.accent}/>}
-    {!loading&&!data&&!error&&<EmptyState title="Map is private" description="Only accepted trip participants can see it."/>}
+    {!loading&&!data&&!error&&<EmptyState title={tr("Map is private")} description={tr("Only accepted trip participants can see it.")}/>}
     {data&&<>
       <Card>
-        <Text style={styles.cardTitle}>Explore the city</Text>
-        <TextInput accessibilityLabel="City name" style={styles.input} value={query} onChangeText={setQuery} maxLength={100} placeholder="e.g. Bucharest" placeholderTextColor={theme.muted} onSubmitEditing={()=>void search()}/>
+        <Text style={styles.cardTitle}>{tr("Explore the city")}</Text>
+        <TextInput accessibilityLabel={tr("City name")} style={styles.input} value={query} onChangeText={setQuery} maxLength={100} placeholder={tr("e.g. Bucharest")} placeholderTextColor={theme.muted} onSubmitEditing={()=>void search()}/>
         <Button label={searching?'Searching…':'Find city'} disabled={searching||!query.trim()} onPress={()=>void search()}/>
         {cities.map(city=><Pressable key={city.id} accessibilityRole="button" onPress={()=>{setCenter({lat:city.lat,lon:city.lon});setCities([]);}} style={{paddingVertical:9,borderTopWidth:1,borderTopColor:theme.border}}><Text style={styles.label}>{city.name}</Text><Text style={styles.subtitle}>{[city.region,city.country].filter(Boolean).join(' · ')}</Text></Pressable>)}
-        <Text style={styles.subtitle}>City search by Open-Meteo / GeoNames. Select an activity below, then tap the map or enter coordinates to save its exact location.</Text>
+        <Text style={styles.subtitle}>{tr("City search by Open-Meteo / GeoNames. Select an activity below, then tap the map or enter coordinates to save its exact location.")}</Text>
         <Text style={styles.label}>{current&&editable?"Editing: "+current.title:"Choose an itinerary stop to add or edit its location."}</Text>
         <MapCanvas key={mapVersion} pins={pins} center={center} onPick={onPick}/>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-          <Action label="Fit saved places" onPress={()=>{setCenter(null);setMapVersion(v=>v+1);}}/>
-          <Action label="Search places ↗" onPress={()=>void Linking.openURL('https://www.openstreetmap.org/search?query='+encodeURIComponent(data.trip.destination)).catch(cause=>setError(message(cause)))}/>
+          <Action label={tr("Fit saved places")} onPress={()=>{setCenter(null);setMapVersion(v=>v+1);}}/>
+          <Action label={tr("Search places ↗")} onPress={()=>void Linking.openURL('https://www.openstreetmap.org/search?query='+encodeURIComponent(data.trip.destination)).catch(cause=>setError(message(cause)))}/>
         </View>
-        <Text style={styles.subtitle}>{pins.length} of {data.items.length} activities pinned. Map imagery: © OpenStreetMap contributors.</Text>
+        <Text style={styles.subtitle}>{pins.length} {tr("of")} {data.items.length} {tr("activities pinned. Map imagery: © OpenStreetMap contributors.")}</Text>
       </Card>
       {current&&<Card>
         <Text style={styles.cardTitle}>{current.title}</Text>
-        {editable?<><Text style={styles.subtitle}>Tap the map or edit coordinates. Save to share this pin with the group.</Text>
+        {editable?<><Text style={styles.subtitle}>{tr("Tap the map or edit coordinates. Save to share this pin with the group.")}</Text>
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>
             <View style={{flex:1,minWidth:130,gap:6}}><Text style={styles.label}>Latitude</Text><TextInput accessibilityLabel="Latitude" value={lat} onChangeText={setLat} style={styles.input} placeholder="37.5665" placeholderTextColor={theme.muted}/></View>
             <View style={{flex:1,minWidth:130,gap:6}}><Text style={styles.label}>Longitude</Text><TextInput accessibilityLabel="Longitude" value={lon} onChangeText={setLon} style={styles.input} placeholder="126.9780" placeholderTextColor={theme.muted}/></View>
           </View>
-          <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}><Action label="Center coordinates" disabled={busy} onPress={()=>{try{setCenter(parsePoint(lat,lon));setError('');}catch(cause){setError(message(cause));}}}/><Action label="Save pin" active disabled={busy||!lat.trim()||!lon.trim()} onPress={save}/>{current.latitude!==null&&<Action label="Remove pin" disabled={busy} onPress={()=>void store(null)}/>}<Action label="Cancel" disabled={working} onPress={()=>setSelected(null)}/></View>
-        </>:<Text style={styles.subtitle}>Only the organizer or author of an unconfirmed suggestion can change this pin.</Text>}
+          <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}><Action label={tr("Center coordinates")} disabled={busy} onPress={()=>{try{setCenter(parsePoint(lat,lon));setError('');}catch(cause){setError(message(cause));}}}/><Action label={tr("Save pin")} active disabled={busy||!lat.trim()||!lon.trim()} onPress={save}/>{current.latitude!==null&&<Action label={tr("Remove pin")} disabled={busy} onPress={()=>void store(null)}/>}<Action label={tr("Cancel")} disabled={working} onPress={()=>setSelected(null)}/></View>
+        </>:<Text style={styles.subtitle}>{tr("Only the organizer or author of an unconfirmed suggestion can change this pin.")}</Text>}
       </Card>}
-      <Text style={styles.cardTitle}>Itinerary stops</Text>
-      {!data.items.length&&<EmptyState title="No activities yet" description="Add activities to your itinerary before pinning them."/>}
+      <Text style={styles.cardTitle}>{tr("Itinerary stops")}</Text>
+      {!data.items.length&&<EmptyState title={tr("No activities yet")} description={tr("Add activities to your itinerary before pinning them.")}/>}
       {data.items.map((item,index)=>{
         const pinned=item.latitude!==null&&item.longitude!==null;
         const canEdit=data.isOwner||(item.author_id===userId&&item.status==='proposed');
@@ -101,9 +104,9 @@ function TripMap({tripId,userId}:{tripId:string;userId:string}){
             <View style={{flex:1,gap:4}}><Text style={styles.cardTitle}>{item.title}</Text><Text style={styles.subtitle}>{[item.activity_date,item.place,pinned?'Pinned':'Not pinned'].filter(Boolean).join(' · ')}</Text></View><Feather name="map-pin" color={pinned?theme.accent:theme.muted} size={21}/>
           </View>
           <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
-            {pinned&&<Action label="Locate on map" onPress={()=>{setCenter({lat:item.latitude!,lon:item.longitude!});setSelected(item.id);setLat(String(item.latitude));setLon(String(item.longitude));scroll.current?.scrollTo({y:0,animated:true});}}/>}
+            {pinned&&<Action label={tr("Locate on map")} onPress={()=>{setCenter({lat:item.latitude!,lon:item.longitude!});setSelected(item.id);setLat(String(item.latitude));setLon(String(item.longitude));scroll.current?.scrollTo({y:0,animated:true});}}/>}
             {canEdit&&<Action label={pinned?'Edit location':'Add pin'} active={selected===item.id} disabled={busy} onPress={()=>{setSelected(item.id);setLat(item.latitude===null?'':String(item.latitude));setLon(item.longitude===null?'':String(item.longitude));if(pinned)setCenter({lat:item.latitude!,lon:item.longitude!});scroll.current?.scrollTo({y:0,animated:true});}}/>}
-            {pinned&&<Action label="Open in maps ↗" onPress={()=>void Linking.openURL('https://www.openstreetmap.org/?mlat='+item.latitude+'&mlon='+item.longitude+'#map=16/'+item.latitude+'/'+item.longitude).catch(cause=>setError(message(cause)))}/>}
+            {pinned&&<Action label={tr("Open in maps ↗")} onPress={()=>void Linking.openURL('https://www.openstreetmap.org/?mlat='+item.latitude+'&mlon='+item.longitude+'#map=16/'+item.latitude+'/'+item.longitude).catch(cause=>setError(message(cause)))}/>}
           </View>
         </Card>;
       })}

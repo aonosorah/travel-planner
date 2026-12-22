@@ -1,3 +1,4 @@
+import { useLocale } from "../../components/locale";
 import Feather from '@expo/vector-icons/Feather';
 import { router,useFocusEffect,useLocalSearchParams } from 'expo-router';
 import { useCallback,useRef,useState,type ComponentRef } from 'react';
@@ -24,13 +25,15 @@ function Field({label,value,onChange,placeholder,maxLength=180,multiline=false}:
   return <View style={{gap:7}}><Text style={styles.label}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} maxLength={maxLength} multiline={multiline} style={[styles.input,multiline&&{minHeight:85,textAlignVertical:'top'}]} placeholder={placeholder} placeholderTextColor={theme.muted}/></View>;
 }
 export default function ReservationsRoute(){
+  const {t:tr}=useLocale();
   const {tripId}=useLocalSearchParams<{tripId:string}>();
   const {session,loading}=useAuth();
-  if(loading)return <Screen><Heading title="Reservations" subtitle="Loading your account…"/></Screen>;
-  if(!session||typeof tripId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tripId))return <Screen><EmptyState title="Reservations unavailable" description="Sign in and open a trip."/><Button label="Back to trips" onPress={()=>router.navigate('/trips')}/></Screen>;
+  if(loading)return <Screen><Heading title={tr("Reservations")} subtitle={tr("Loading your account…")}/></Screen>;
+  if(!session||typeof tripId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tripId))return <Screen><EmptyState title={tr("Reservations unavailable")} description={tr("Sign in and open a trip.")}/><Button label={tr("Back to trips")} onPress={()=>router.navigate('/trips')}/></Screen>;
   return <Reservations key={session.user.id+':'+tripId} tripId={tripId} userId={session.user.id}/>;
 }
 function Reservations({tripId,userId}:{tripId:string;userId:string}){
+  const {t:tr}=useLocale();
   const {theme}=useTheme();const styles=useAppStyles();
   const [data,setData]=useState<ReservationData|null>(null),[loading,setLoading]=useState(true),[working,setWorking]=useState(false);
   const [error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -57,47 +60,47 @@ function Reservations({tripId,userId}:{tripId:string;userId:string}){
   const set=(key:keyof ReservationForm,value:string)=>setForm(f=>f?({...f,[key]:value}):f);
   const stay=form?.kind==='stay';
   return <Screen scrollRef={scroll}>
-    <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}><Action label="← Trips" onPress={()=>router.navigate('/trips')}/><Action label="Refresh" disabled={busy} onPress={()=>{setError('');void refresh();}}/></View>
-    <Heading title="Tickets & reservations" subtitle={data?data.trip.destination+(data.trip.travel_window?' · '+data.trip.travel_window:''):'Keep your bookings together.'}/>
+    <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}><Action label={tr("← Trips")} onPress={()=>router.navigate('/trips')}/><Action label={tr("Refresh")} disabled={busy} onPress={()=>{setError('');void refresh();}}/></View>
+    <Heading title={tr("Tickets & reservations")} subtitle={data?data.trip.destination+(data.trip.travel_window?' · '+data.trip.travel_window:''):'Keep your bookings together.'}/>
     {error!==''&&<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>}
     {notice!==''&&<Text accessibilityRole="alert" style={{color:theme.accent}}>{notice}</Text>}
     {loading&&<ActivityIndicator color={theme.accent}/>}
-    {!loading&&!data&&!error&&<EmptyState title="Reservations are private" description="Only accepted trip participants can open this page."/>}
+    {!loading&&!data&&!error&&<EmptyState title={tr("Reservations are private")} description={tr("Only accepted trip participants can open this page.")}/>}
     {data&&<>
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}><Action label="My bookings" active={scope==='personal'} disabled={working} onPress={()=>change('personal')}/><Action label="Group bookings" active={scope==='shared'} disabled={working} onPress={()=>change('shared')}/></View>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}><Action label={tr("My bookings")} active={scope==='personal'} disabled={working} onPress={()=>change('personal')}/><Action label={tr("Group bookings")} active={scope==='shared'} disabled={working} onPress={()=>change('shared')}/></View>
       <Card>
         <View style={{flexDirection:'row',gap:10,alignItems:'center'}}><Feather name={scope==='personal'?'lock':'users'} size={20} color={theme.accent}/><Text style={[styles.subtitle,{flex:1}]}>{scope==='personal'?'Only you can see these bookings and reservation codes.':'Share schedules with accepted participants. Keep confirmation codes, passenger names and private details in My bookings.'}</Text></View>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:18}}>{statuses.map(s=><View key={s} style={{minWidth:85,flex:1,gap:3}}><Text style={{color:theme.accent,fontSize:26,fontWeight:'700'}}>{items.filter(i=>i.status===s).length}</Text><Text style={styles.subtitle}>{s.charAt(0).toUpperCase()+s.slice(1)}</Text></View>)}</View>
-        {!form&&<Button label="+ Add reservation" disabled={busy} onPress={()=>{setEditing(null);setForm(blankReservation);}}/>}
+        {!form&&<Button label={tr("+ Add reservation")} disabled={busy} onPress={()=>{setEditing(null);setForm(blankReservation);}}/>}
       </Card>
       {form&&<Card>
-        <Text style={styles.cardTitle}>{editing?'Edit reservation':'Add reservation'}</Text>
-        <Text style={styles.label}>Type</Text>
+        <Text style={styles.cardTitle}>{editing?'Edit reservation':tr("Add reservation")}</Text>
+        <Text style={styles.label}>{tr("Type")}</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>{kinds.map(kind=><Action key={kind} label={kindLabels[kind]} active={form.kind===kind} disabled={working} onPress={()=>set('kind',kind)}/>)}</View>
-        <Field label="Title" value={form.title} onChange={v=>set('title',v)} placeholder={stay?'Hotel name':'e.g. Flight to Seoul'} maxLength={150}/>
-        <Field label="Provider (optional)" value={form.provider} onChange={v=>set('provider',v)} placeholder="Airline, hotel or booking company" maxLength={120}/>
+        <Field label={tr("Title")} value={form.title} onChange={v=>set('title',v)} placeholder={stay?tr("Hotel name"):'e.g. Flight to Seoul'} maxLength={150}/>
+        <Field label={tr("Provider (optional)")} value={form.provider} onChange={v=>set('provider',v)} placeholder={tr("Airline, hotel or booking company")} maxLength={120}/>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
           <View style={{flex:1,minWidth:150}}><Field label={stay?'Address (optional)':'From / meeting point (optional)'} value={form.origin} onChange={v=>set('origin',v)} placeholder={stay?'Hotel address':'Airport or station'}/></View>
-          <View style={{flex:1,minWidth:150}}><Field label={stay?'City (optional)':'To / destination (optional)'} value={form.destination} onChange={v=>set('destination',v)} placeholder="Destination"/></View>
+          <View style={{flex:1,minWidth:150}}><Field label={stay?'City (optional)':'To / destination (optional)'} value={form.destination} onChange={v=>set('destination',v)} placeholder={tr("Destination")}/></View>
         </View>
         {(['starts','ends'] as const).map(part=><View key={part} style={{gap:8}}>
           <Text style={styles.label}>{part==='starts'?(stay?'Check-in':'Departure / start'):(stay?'Check-out':'Arrival / end')}</Text>
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>
-            <View style={{flex:1,minWidth:145}}><Field label="Date (optional)" value={form[part+'_on' as 'starts_on'|'ends_on']} onChange={v=>set(part+'_on' as 'starts_on'|'ends_on',v)} maxLength={10} placeholder="YYYY-MM-DD"/></View>
-            <View style={{flex:1,minWidth:100}}><Field label="Local time (optional)" value={form[part+'_at' as 'starts_at'|'ends_at']} onChange={v=>set(part+'_at' as 'starts_at'|'ends_at',v)} maxLength={5} placeholder="HH:MM"/></View>
+            <View style={{flex:1,minWidth:145}}><Field label={tr("Date (optional)")} value={form[part+'_on' as 'starts_on'|'ends_on']} onChange={v=>set(part+'_on' as 'starts_on'|'ends_on',v)} maxLength={10} placeholder="YYYY-MM-DD"/></View>
+            <View style={{flex:1,minWidth:100}}><Field label={tr("Local time (optional)")} value={form[part+'_at' as 'starts_at'|'ends_at']} onChange={v=>set(part+'_at' as 'starts_at'|'ends_at',v)} maxLength={5} placeholder="HH:MM"/></View>
           </View>
         </View>)}
-        <Text style={styles.subtitle}>Use local time at each location, as shown on the ticket. Times are not automatically converted.</Text>
-        <Text style={styles.label}>Reservation status</Text>
+        <Text style={styles.subtitle}>{tr("Use local time at each location, as shown on the ticket. Times are not automatically converted.")}</Text>
+        <Text style={styles.label}>{tr("Reservation status")}</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>{statuses.map(status=><Action key={status} label={status.charAt(0).toUpperCase()+status.slice(1)} active={form.status===status} disabled={working} onPress={()=>set('status',status)}/>)}</View>
-        {scope==='personal'&&<Field label="Confirmation / booking reference (optional, private)" value={form.confirmation_code} onChange={v=>set('confirmation_code',v)} maxLength={100}/>}
-        <Field label="Notes (optional)" value={form.notes} onChange={v=>set('notes',v)} multiline maxLength={1000} placeholder="Terminal, baggage, check-in instructions…"/>
-        <Text style={styles.subtitle}>Do not enter passport numbers, passwords or payment card details. This is a manual record; it does not create a reservation.</Text>
-        <Button label={working?'Saving…':'Save reservation'} disabled={busy||!form.title.trim()} onPress={()=>void act(()=>saveReservation(tripId,userId,scope,form,editing),'Reservation saved.',close)}/>
-        <Action label="Cancel" disabled={working} onPress={close}/>
+        {scope==='personal'&&<Field label={tr("Confirmation / booking reference (optional, private)")} value={form.confirmation_code} onChange={v=>set('confirmation_code',v)} maxLength={100}/>}
+        <Field label={tr("Notes (optional)")} value={form.notes} onChange={v=>set('notes',v)} multiline maxLength={1000} placeholder={tr("Terminal, baggage, check-in instructions…")}/>
+        <Text style={styles.subtitle}>{tr("Do not enter passport numbers, passwords or payment card details. This is a manual record; it does not create a reservation.")}</Text>
+        <Button label={working?tr("Saving…"):'Save reservation'} disabled={busy||!form.title.trim()} onPress={()=>void act(()=>saveReservation(tripId,userId,scope,form,editing),'Reservation saved.',close)}/>
+        <Action label={tr("Cancel")} disabled={working} onPress={close}/>
       </Card>}
-      <Text style={styles.cardTitle}>Your travel wallet</Text>
-      {!items.length&&<EmptyState title="No reservations yet" description="Save confirmed tickets and future bookings here."/>}
+      <Text style={styles.cardTitle}>{tr("Your travel wallet")}</Text>
+      {!items.length&&<EmptyState title={tr("No reservations yet")} description={tr("Save confirmed tickets and future bookings here.")}/>}
       {items.map(item=>{
         const editable=item.author_id===userId||(scope==='shared'&&data.isOwner);
         const actualStay=item.kind==='stay';
@@ -111,11 +114,11 @@ function Reservations({tripId,userId}:{tripId:string;userId:string}){
             <View style={{flex:1,minWidth:135,gap:5}}><Text style={styles.label}>{actualStay?'Check-in':'Departure / start'}</Text>{Boolean(item.origin)&&<Text style={{color:theme.ink,fontWeight:'700',fontSize:16}}>{item.origin}</Text>}<Text style={styles.subtitle}>{dateText(item.starts_on,item.starts_at)}</Text></View>
             <View style={{flex:1,minWidth:135,gap:5}}><Text style={styles.label}>{actualStay?'Check-out':'Arrival / end'}</Text>{Boolean(item.destination)&&<Text style={{color:theme.ink,fontWeight:'700',fontSize:16}}>{item.destination}</Text>}<Text style={styles.subtitle}>{dateText(item.ends_on,item.ends_at)}</Text></View>
           </View>
-          {Boolean(item.confirmation_code)&&scope==='personal'&&<View style={{backgroundColor:theme.accentSoft,borderRadius:12,padding:12,gap:8}}><Text style={styles.label}>Private booking reference</Text><Text selectable style={{fontSize:18,fontWeight:'700',color:theme.ink,letterSpacing:1}}>{reveal===item.id?item.confirmation_code:'••••••'}</Text><Action label={reveal===item.id?'Hide reference':'Show reference'} onPress={()=>setReveal(reveal===item.id?null:item.id)}/></View>}
+          {Boolean(item.confirmation_code)&&scope==='personal'&&<View style={{backgroundColor:theme.accentSoft,borderRadius:12,padding:12,gap:8}}><Text style={styles.label}>{tr("Private booking reference")}</Text><Text selectable style={{fontSize:18,fontWeight:'700',color:theme.ink,letterSpacing:1}}>{reveal===item.id?item.confirmation_code:'••••••'}</Text><Action label={reveal===item.id?'Hide reference':'Show reference'} onPress={()=>setReveal(reveal===item.id?null:item.id)}/></View>}
           {Boolean(item.notes)&&<Text style={styles.subtitle}>{item.notes}</Text>}
           {editable&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>
-            <Action label="Edit" disabled={busy} onPress={()=>edit(item)}/>
-            {confirm===item.id?<><Action label="Confirm removal" danger disabled={busy} onPress={()=>void act(()=>deleteReservation(tripId,item.id),'Reservation removed.',()=>{if(editing===item.id)close();})}/><Action label="Cancel" onPress={()=>setConfirm(null)}/></>:<Action label="Remove" danger disabled={busy} onPress={()=>setConfirm(item.id)}/>}
+            <Action label={tr("Edit")} disabled={busy} onPress={()=>edit(item)}/>
+            {confirm===item.id?<><Action label={tr("Confirm removal")} danger disabled={busy} onPress={()=>void act(()=>deleteReservation(tripId,item.id),'Reservation removed.',()=>{if(editing===item.id)close();})}/><Action label={tr("Cancel")} onPress={()=>setConfirm(null)}/></>:<Action label={tr("Remove")} danger disabled={busy} onPress={()=>setConfirm(item.id)}/>}
           </View>}
         </Card>;
       })}

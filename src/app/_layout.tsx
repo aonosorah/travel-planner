@@ -1,8 +1,11 @@
+import { useEffect } from 'react';
+import { registerOfflineShell } from '../lib/offline-shell';
 import Feather from '@expo/vector-icons/Feather';
 import { router, Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { ThemeProvider, useTheme } from '../components/theme';
+import { LocaleProvider,useLocale } from '../components/locale';
 import { AuthProvider } from '../components/auth';
 import { SIDEBAR_WIDTH, useAppLayout } from '../components/ui';
 
@@ -15,20 +18,22 @@ const tabs = [
 ] as const;
 
 function DesktopNavigation({ active }: { active: string }) {
+  const {t:tr}=useLocale();
   const { theme } = useTheme();
+  const {t}=useLocale();
   const section = active.startsWith('traveler/') ? 'friends' : active.includes('[tripId]') ? (active.startsWith('album/') ? 'memories' : 'trips') : active;
   return <View style={{width:SIDEBAR_WIDTH,backgroundColor:theme.surface,borderRightWidth:1,borderRightColor:theme.border,padding:18,gap:32}}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Gachi home" onPress={()=>router.navigate('/')} style={{paddingHorizontal:9,paddingTop:16}}>
+    <Pressable accessibilityRole="button" accessibilityLabel={tr("Gachi home")} onPress={()=>router.navigate('/')} style={{paddingHorizontal:9,paddingTop:16}}>
       <Text style={{fontSize:36,fontWeight:'800',fontFamily:theme.headingFont,letterSpacing:-2,color:theme.accent}}>gachi.</Text>
-      <Text style={{color:theme.muted,fontSize:12,lineHeight:19}}>Travel together.</Text>
+      <Text style={{color:theme.muted,fontSize:12,lineHeight:19}}>{t('Travel together.')}</Text>
     </Pressable>
     <View accessibilityRole="tablist" style={{gap:6}}>
       {tabs.map(tab=>{
         const selected=tab.name===section;
-        return <Pressable key={tab.name} accessibilityRole="tab" accessibilityLabel={tab.title} aria-selected={selected} accessibilityState={{selected}} onPress={()=>router.navigate(tab.href)}
+        return <Pressable key={tab.name} accessibilityRole="tab" accessibilityLabel={t(tab.title)} aria-selected={selected} accessibilityState={{selected}} onPress={()=>router.navigate(tab.href)}
           style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:13,paddingHorizontal:13,minHeight:49,borderRadius:theme.id==='editorial'?10:15,backgroundColor:selected?theme.accentSoft:'transparent',opacity:pressed ? .65 : 1})}>
           <Feather name={tab.icon} color={selected?theme.accent:theme.muted} size={21}/>
-          <Text style={{flex:1,color:selected?theme.accent:theme.ink,fontSize:15,fontWeight:selected?'700':'500'}}>{tab.title}</Text>
+          <Text style={{flex:1,color:selected?theme.accent:theme.ink,fontSize:15,fontWeight:selected?'700':'500'}}>{t(tab.title)}</Text>
           {selected&&<View style={{width:4,height:20,borderRadius:3,backgroundColor:theme.accent}}/>}
         </Pressable>;
       })}
@@ -38,6 +43,7 @@ function DesktopNavigation({ active }: { active: string }) {
 
 function Navigation() {
   const { theme } = useTheme();
+  const {t}=useLocale();
   const { desktop, compact } = useAppLayout();
   return <>
     <StatusBar style={theme.dark ? 'light' : 'dark'} />
@@ -53,8 +59,8 @@ function Navigation() {
       tabBarLabelStyle: { fontSize: compact ? 10 : 12, fontWeight: '600' },
     }}>
       {tabs.map(tab => <Tabs.Screen key={tab.name} name={tab.name} options={{
-        title: tab.title,
-        tabBarAccessibilityLabel: tab.title,
+        title: t(tab.title),
+        tabBarAccessibilityLabel: t(tab.title),
         tabBarIcon: ({ focused }) => <View style={{ backgroundColor: focused ? theme.accentSoft : 'transparent', paddingHorizontal: compact ? 9 : 14, paddingVertical: 5, borderRadius: 14 }}>
           <Feather name={tab.icon} color={focused ? theme.accent : theme.muted} size={20} />
         </View>,
@@ -67,6 +73,10 @@ function Navigation() {
       <Tabs.Screen name="reservations/[tripId]" options={{ href: null }} />
       <Tabs.Screen name="documents/[tripId]" options={{ href: null }} />
       <Tabs.Screen name="traveler/[userId]" options={{ href: null }} />
+      <Tabs.Screen name="join/[token]" options={{href:null}}/>
+      <Tabs.Screen name="travel-tools/[tripId]" options={{href:null}}/>
+      <Tabs.Screen name="offline" options={{href:null}}/>
+      <Tabs.Screen name="privacy" options={{href:null}}/>
       <Tabs.Screen name="notifications" options={{ href: null }} />
       <Tabs.Screen name="trip-map/[tripId]" options={{ href: null }} />
     </Tabs>
@@ -74,5 +84,6 @@ function Navigation() {
 }
 
 export default function Layout() {
-  return <ThemeProvider><AuthProvider><Navigation /></AuthProvider></ThemeProvider>;
+  useEffect(()=>{registerOfflineShell();},[]);
+  return <LocaleProvider><ThemeProvider><AuthProvider><Navigation /></AuthProvider></ThemeProvider></LocaleProvider>;
 }

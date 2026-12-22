@@ -1,3 +1,4 @@
+import { useLocale } from "../../components/locale";
 import Feather from '@expo/vector-icons/Feather';
 import * as ImagePicker from 'expo-image-picker';
 import { router,useFocusEffect,useLocalSearchParams } from 'expo-router';
@@ -18,13 +19,15 @@ function Action({label,onPress,disabled=false,danger=false}:{label:string;onPres
   </Pressable>;
 }
 export default function AlbumRoute(){
+  const {t:tr}=useLocale();
   const {tripId}=useLocalSearchParams<{tripId:string}>();
   const {session,loading}=useAuth();
-  if(loading)return <Screen><Heading title="Memories" subtitle="Loading your account…"/></Screen>;
-  if(!session||typeof tripId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tripId))return <Screen><EmptyState title="Album unavailable" description="Sign in and choose a trip."/><Button label="Back to memories" onPress={()=>router.navigate('/memories')}/></Screen>;
+  if(loading)return <Screen><Heading title={tr("Memories")} subtitle={tr("Loading your account…")}/></Screen>;
+  if(!session||typeof tripId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tripId))return <Screen><EmptyState title={tr("Album unavailable")} description={tr("Sign in and choose a trip.")}/><Button label={tr("Back to memories")} onPress={()=>router.navigate('/memories')}/></Screen>;
   return <Album key={session.user.id+':'+tripId} tripId={tripId} userId={session.user.id}/>;
 }
 function Album({tripId,userId}:{tripId:string;userId:string}){
+  const {t:tr}=useLocale();
   const {theme}=useTheme();const styles=useAppStyles();
   const [data,setData]=useState<AlbumData|null>(null);
   const [loading,setLoading]=useState(true),[working,setWorking]=useState(false);
@@ -59,37 +62,37 @@ function Album({tripId,userId}:{tripId:string;userId:string}){
   }
   return <Screen>
     <View style={{flexDirection:'row',justifyContent:'space-between',gap:10}}>
-      <Action label="← Memories" onPress={()=>router.navigate('/memories')}/>
-      <Action label="Refresh" disabled={busy} onPress={()=>{setError('');void refresh();}}/>
+      <Action label={tr("← Memories")} onPress={()=>router.navigate('/memories')}/>
+      <Action label={tr("Refresh")} disabled={busy} onPress={()=>{setError('');void refresh();}}/>
     </View>
     <Heading title={data?.trip.destination??'Travel album'} subtitle={data?.trip.travel_window??'Your little collection of moments.'}/>
     {Boolean(error)&&<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>}
     {Boolean(notice)&&<Text accessibilityRole="alert" style={{color:theme.accent}}>{notice}</Text>}
     {loading&&<ActivityIndicator color={theme.accent}/>}
-    {!loading&&!data&&!error&&<EmptyState title="This album is private" description="Only the organizer and accepted trip members can access it."/>}
+    {!loading&&!data&&!error&&<EmptyState title={tr("This album is private")} description={tr("Only the organizer and accepted trip members can access it.")}/>}
     {data&&<>
       <View style={{flexDirection:'row',gap:9,alignItems:'center'}}>
-        <Feather name="lock" color={theme.accent} size={15}/><Text style={styles.subtitle}>Private to your travel companions · {data.photos.length} photos</Text>
+        <Feather name="lock" color={theme.accent} size={15}/><Text style={styles.subtitle}>{tr("Private to your travel companions ·")} {data.photos.length} {tr("photos")}</Text>
       </View>
       {asset?<Card>
-        <Text style={styles.cardTitle}>A moment to remember</Text>
-        <Image accessibilityLabel="Selected photo preview" source={{uri:asset.uri}} resizeMode="contain" style={{width:'100%',height:220,borderRadius:12,backgroundColor:theme.background}}/>
-        <TextInput accessibilityLabel="Photo caption" style={[styles.input,{minHeight:75,textAlignVertical:'top'}]} multiline maxLength={500} value={caption} onChangeText={setCaption} placeholder="Write a little memory…" placeholderTextColor={theme.muted}/>
+        <Text style={styles.cardTitle}>{tr("A moment to remember")}</Text>
+        <Image accessibilityLabel={tr("Selected photo preview")} source={{uri:asset.uri}} resizeMode="contain" style={{width:'100%',height:220,borderRadius:12,backgroundColor:theme.background}}/>
+        <TextInput accessibilityLabel={tr("Photo caption")} style={[styles.input,{minHeight:75,textAlignVertical:'top'}]} multiline maxLength={500} value={caption} onChangeText={setCaption} placeholder={tr("Write a little memory…")} placeholderTextColor={theme.muted}/>
         <Button label={working?'Uploading…':'Add to album'} disabled={busy} onPress={()=>{if(asset.base64)void act(()=>uploadMemory(tripId,userId,asset.base64!,caption),'Memory saved.',()=>{setAsset(null);setCaption('');});}}/>
-        <Action label="Cancel" disabled={working} onPress={()=>{setAsset(null);setCaption('');}}/>
-      </Card>:<Button label="+ Add a photo" disabled={busy} onPress={()=>void choose()}/>}
-      {!data.photos.length&&<EmptyState title="The first page is blank" description="Add a photo to start your shared travel scrapbook. JPEG, PNG or WebP up to 3 MB."/>}
+        <Action label={tr("Cancel")} disabled={working} onPress={()=>{setAsset(null);setCaption('');}}/>
+      </Card>:<Button label={tr("+ Add a photo")} disabled={busy} onPress={()=>void choose()}/>}
+      {!data.photos.length&&<EmptyState title={tr("The first page is blank")} description={tr("Add a photo to start your shared travel scrapbook. JPEG, PNG or WebP up to 3 MB.")}/>}
       <ResponsiveGrid minItemWidth={250} maxColumns={3}>
         {data.photos.map(photo=>{
           const editable=data.isOwner||photo.author_id===userId;
           return <View key={photo.id} style={{backgroundColor:theme.surface,borderWidth:1,borderColor:theme.border,borderRadius:theme.radius,padding:11,gap:12}}>
-              {photo.url?<Image accessibilityLabel={photo.caption??'Travel memory'} source={{uri:photo.url}} resizeMode="contain" style={{width:'100%',aspectRatio:1.15,backgroundColor:theme.background,borderRadius:8}}/>:<View style={{height:150,backgroundColor:theme.accentSoft,alignItems:'center',justifyContent:'center'}}><Text style={styles.subtitle}>Photo unavailable · refresh album</Text></View>}
-              {editing===photo.id?<><TextInput accessibilityLabel="Edit caption" style={styles.input} value={editCaption} onChangeText={setEditCaption} maxLength={500} multiline/><View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}><Action label="Save caption" disabled={busy} onPress={()=>void act(()=>editMemory(tripId,photo.id,editCaption),'Caption saved.',()=>setEditing(null))}/><Action label="Cancel" disabled={working} onPress={()=>setEditing(null)}/></View></>:<>
+              {photo.url?<Image accessibilityLabel={photo.caption??'Travel memory'} source={{uri:photo.url}} resizeMode="contain" style={{width:'100%',aspectRatio:1.15,backgroundColor:theme.background,borderRadius:8}}/>:<View style={{height:150,backgroundColor:theme.accentSoft,alignItems:'center',justifyContent:'center'}}><Text style={styles.subtitle}>{tr("Photo unavailable · refresh album")}</Text></View>}
+              {editing===photo.id?<><TextInput accessibilityLabel={tr("Edit caption")} style={styles.input} value={editCaption} onChangeText={setEditCaption} maxLength={500} multiline/><View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}><Action label={tr("Save caption")} disabled={busy} onPress={()=>void act(()=>editMemory(tripId,photo.id,editCaption),'Caption saved.',()=>setEditing(null))}/><Action label={tr("Cancel")} disabled={working} onPress={()=>setEditing(null)}/></View></>:<>
                 <Text style={{color:theme.ink,fontSize:16,fontFamily:theme.headingFont}}>{photo.caption||'A little moment'}</Text>
                 <Text style={styles.subtitle}>{new Date(photo.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}{photo.author_id===userId?' · You':''}</Text>
                 {editable&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>
-                  <Action label="Edit caption" disabled={busy} onPress={()=>{setEditing(photo.id);setEditCaption(photo.caption??'');}}/>
-                  {confirm===photo.id?<><Action label="Confirm removal" danger disabled={busy} onPress={()=>void act(()=>deleteMemory(tripId,photo),'Photo removed.')}/><Action label="Cancel" onPress={()=>setConfirm(null)}/></>:<Action label="Remove" danger disabled={busy} onPress={()=>setConfirm(photo.id)}/>}
+                  <Action label={tr("Edit caption")} disabled={busy} onPress={()=>{setEditing(photo.id);setEditCaption(photo.caption??'');}}/>
+                  {confirm===photo.id?<><Action label={tr("Confirm removal")} danger disabled={busy} onPress={()=>void act(()=>deleteMemory(tripId,photo),'Photo removed.')}/><Action label={tr("Cancel")} onPress={()=>setConfirm(null)}/></>:<Action label={tr("Remove")} danger disabled={busy} onPress={()=>setConfirm(photo.id)}/>}
                 </View>}
               </>}
           </View>;

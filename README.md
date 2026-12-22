@@ -102,3 +102,7 @@ Run `npm run validate` after installing Chromium with `npx playwright install ch
 ## Profile and account security
 
 See [Account setup and moderation](docs/ACCOUNT.md) for migration 012, recovery email template, Edge Function deployment, avatar storage, block/report controls and QA.
+
+## Collaboration and travel tools
+
+See [the beta setup guide](docs/TRAVEL_TOOLS.md) for migration 013, invite links, voting, PDF/calendar exports, offline itineraries, bilingual UI, currency/weather and optional native push configuration.

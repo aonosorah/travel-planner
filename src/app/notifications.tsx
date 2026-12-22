@@ -1,3 +1,4 @@
+import { useLocale } from "../components/locale";
 import Feather from '@expo/vector-icons/Feather';
 import { router,useFocusEffect } from 'expo-router';
 import { useCallback,useRef,useState } from 'react';
@@ -28,12 +29,14 @@ function Action({label,onPress,disabled=false}:{label:string;onPress:()=>void;di
   return <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} style={({pressed})=>({borderRadius:20,paddingVertical:10,paddingHorizontal:13,borderWidth:1,borderColor:theme.border,backgroundColor:theme.background,opacity:disabled||pressed?0.6:1})}><Text style={{color:theme.ink,fontSize:13,fontWeight:'700'}}>{label}</Text></Pressable>;
 }
 export default function NotificationsRoute(){
+  const {t:tr}=useLocale();
   const {session,loading}=useAuth();
-  if(loading)return <Screen><Heading title="Notifications" subtitle="Loading your account…"/></Screen>;
-  if(!session)return <Screen><Heading title="Notifications" subtitle="Stay in the loop."/><EmptyState title="Sign in to see notifications" description="Friend requests and trip updates will appear here."/><Button label="Sign in" onPress={()=>router.navigate('/profile')}/></Screen>;
+  if(loading)return <Screen><Heading title={tr("Notifications")} subtitle={tr("Loading your account…")}/></Screen>;
+  if(!session)return <Screen><Heading title={tr("Notifications")} subtitle={tr("Stay in the loop.")}/><EmptyState title={tr("Sign in to see notifications")} description={tr("Friend requests and trip updates will appear here.")}/><Button label={tr("Sign in")} onPress={()=>router.navigate('/profile')}/></Screen>;
   return <Inbox key={session.user.id} userId={session.user.id}/>;
 }
 function Inbox({userId}:{userId:string}){
+  const {t:tr}=useLocale();
   const {theme}=useTheme();const styles=useAppStyles();
   const [data,setData]=useState<NotificationData|null>(null),[loading,setLoading]=useState(true),[working,setWorking]=useState(false),[error,setError]=useState('');
   const [unreadOnly,setUnreadOnly]=useState(false),[limit,setLimit]=useState(50);
@@ -65,18 +68,18 @@ function Inbox({userId}:{userId:string}){
   const notices=(data?.notices??[]).filter(n=>!unreadOnly||!n.is_read);
   return <Screen>
     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8}}>
-      <Action label="← Home" onPress={()=>router.navigate('/')}/>
-      <Action label="Refresh" disabled={working} onPress={()=>{setLoading(true);void refresh();}}/>
+      <Action label={tr("← Home")} onPress={()=>router.navigate('/')}/>
+      <Action label={tr("Refresh")} disabled={working} onPress={()=>{setLoading(true);void refresh();}}/>
     </View>
-    <Heading title="Notifications" subtitle="Stay in the loop with your travel companions."/>
+    <Heading title={tr("Notifications")} subtitle={tr("Stay in the loop with your travel companions.")}/>
     {error!==''&&<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>}
     {loading&&<ActivityIndicator color={theme.accent}/>}
     {data&&<>
       <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}}>
-        <Text style={[styles.label,{color:theme.accent}]}>{data.count} unread</Text>
+        <Text style={[styles.label,{color:theme.accent}]}>{data.count} {tr("unread")}</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>
           <Action label={unreadOnly?'Show all':'Unread only'} onPress={()=>setUnreadOnly(v=>!v)}/>
-          <Action label="Mark all as read" disabled={working||data.count===0} onPress={()=>void read()}/>
+          <Action label={tr("Mark all as read")} disabled={working||data.count===0} onPress={()=>void read()}/>
         </View>
       </View>
       {!notices.length&&<EmptyState title={unreadOnly?'No unread notifications':'All quiet for now'} description={unreadOnly?'You are caught up with the loaded notifications.':'New friend requests, invitations and shared trip updates will appear here.'}/>}
@@ -92,13 +95,13 @@ function Inbox({userId}:{userId:string}){
               <Text style={styles.subtitle}>{actor} {info.body}{destination?' · '+destination:''}</Text>
               <Text style={{color:theme.muted,fontSize:12}}>{new Date(item.created_at).toLocaleString()}</Text>
             </View>
-            {!item.is_read&&<View accessibilityLabel="Unread" style={{width:9,height:9,borderRadius:5,backgroundColor:theme.accent,marginTop:6}}/>}
+            {!item.is_read&&<View accessibilityLabel={tr("Unread")} style={{width:9,height:9,borderRadius:5,backgroundColor:theme.accent,marginTop:6}}/>}
             <Feather name="chevron-right" size={18} color={theme.muted}/>
           </Pressable>
-          {!item.is_read&&<Action label="Mark as read" disabled={working} onPress={()=>void read(item)}/>}
+          {!item.is_read&&<Action label={tr("Mark as read")} disabled={working} onPress={()=>void read(item)}/>}
         </Card>;
       })}
-      {data.notices.length>=limit&&limit<1000&&<Button label="Load older notifications" disabled={working} onPress={()=>{setLoading(true);setLimit(n=>Math.min(n+50,1000));}}/>}
+      {data.notices.length>=limit&&limit<1000&&<Button label={tr("Load older notifications")} disabled={working} onPress={()=>{setLoading(true);setLimit(n=>Math.min(n+50,1000));}}/>}
     </>}
   </Screen>;
 }
