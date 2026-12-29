@@ -199,6 +199,42 @@ test('guest: theme persistence, trip creation gate, navigation',async({page})=>{
   await assertNoHorizontalScroll(page);
 });
 
+test('guest: soft colors apply across themes and persist independently',async({page})=>{
+  await stubProject(page);
+  await page.goto('/profile');
+  const original=page.getByRole('radio',{name:'Original colors',exact:true});
+  const soft=page.getByRole('radio',{name:'Soft colors',exact:true});
+  const button=page.getByRole('button',{name:'Create an account instead',exact:true});
+  await expect(original).toHaveAttribute('aria-checked','true');
+  for(const [name,originalColor,softColor] of [
+    ['Night Passport','rgb(162, 240, 205)','rgb(136, 176, 162)'],
+    ['Editorial Explorer','rgb(157, 68, 47)','rgb(135, 89, 77)'],
+    ['Soft Social','rgb(113, 61, 165)','rgb(119, 93, 137)'],
+  ]){
+    const radio=page.getByRole('radio',{name,exact:true});
+    await radio.click();
+    await expect(original).toHaveAttribute('aria-checked','true');
+    await expect(button).toHaveCSS('background-color',originalColor);
+    await soft.click();
+    await expect(soft).toHaveAttribute('aria-checked','true');
+    await expect(button).toHaveCSS('background-color',softColor);
+    await assertNoHorizontalScroll(page);
+    await page.reload();
+    await expect(radio).toHaveAttribute('aria-checked','true');
+    await expect(soft).toHaveAttribute('aria-checked','true');
+    await expect(button).toHaveCSS('background-color',softColor);
+    await page.getByRole('radio',{name:name==='Night Passport'?'Soft Social':'Night Passport',exact:true}).click();
+    await expect(soft).toHaveAttribute('aria-checked','true');
+    await radio.click();
+    await expect(button).toHaveCSS('background-color',softColor);
+    await original.click();
+    await expect(button).toHaveCSS('background-color',originalColor);
+  }
+  await page.reload();
+  await expect(original).toHaveAttribute('aria-checked','true');
+  await expect(button).toHaveCSS('background-color','rgb(113, 61, 165)');
+});
+
 test('signed-in fixture: all trip modules, create / delete, denied direct route, sign out',async({page})=>{
   const calls=await stubProject(page);
   await page.goto('/profile');

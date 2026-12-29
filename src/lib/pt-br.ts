@@ -48,3 +48,11 @@ Object.assign(translations,{
 'Reply':'Responder','React':'Reagir','Earlier message':'Mensagem anterior','Replying to':'Respondendo a','Cancel reply':'Cancelar resposta','Attach photo':'Anexar foto','Remove photo':'Remover foto','Shared photo':'Foto compartilhada','Photo unavailable':'Foto indisponível','is typing…':'está digitando…','typing…':'digitando…','participants':'participantes',
 'Passport achievements':'Conquistas do passaporte','First stamp':'Primeiro carimbo','Explorer':'Explorador','Globetrotter':'Viajante global','World wanderer':'Cidadão do mundo','Memory timeline':'Linha do tempo de memórias','Destinations you both want to visit':'Destinos que vocês dois querem visitar','Show dream map':'Mostrar mapa dos sonhos','Hide dream map':'Ocultar mapa dos sonhos','Choose a saved destination to locate it on the map.':'Escolha um destino salvo para localizá-lo no mapa.','Locate':'Localizar','City search unavailable.':'Busca de cidade indisponível.','No matching cities.':'Nenhuma cidade encontrada.','Back to albums':'Voltar aos álbuns','No memories yet':'Ainda não há memórias','Your uploaded travel photos will appear here.':'Suas fotos de viagem aparecerão aqui.'
 });
+
+Object.assign(translations,{
+  'Color intensity':'Intensidade das cores',
+  'Soften button and accent colors without changing your theme.':'Suavize as cores dos botões e destaques sem mudar seu tema.',
+  'Original colors':'Cores originais',
+  'Soft colors':'Cores suaves',
+  'Your color preference could not be saved. It will remain active for this session.':'Não foi possível salvar sua preferência de cores. Ela permanecerá ativa nesta sessão.'
+});

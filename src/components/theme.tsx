@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Platform } from 'react-native';
 
 export type ThemeId = 'editorial' | 'soft' | 'night';
+export type ColorIntensity = 'original' | 'soft';
 export type Theme = {
   id: ThemeId; name: string; description: string; dark: boolean;
   background: string; surface: string; ink: string; muted: string; accent: string;
@@ -33,20 +34,40 @@ export const themes: Record<ThemeId, Theme> = {
   },
 };
 
+// Muted accents keep text contrast without the original saturated button colors.
+const mutedThemes: Record<ThemeId, Theme> = {
+  editorial: { ...themes.editorial, accent: '#87594D', accentSoft: '#EEE1D9' },
+  soft: { ...themes.soft, accent: '#775D89', accentSoft: '#EDE6EF' },
+  night: { ...themes.night, accent: '#88B0A2', accentSoft: '#263A37' },
+};
+
+export function getTheme(id: ThemeId, intensity: ColorIntensity): Theme {
+  return intensity === 'soft' ? mutedThemes[id] : themes[id];
+}
+
 const KEY = 'gachi:theme-v1';
-type ThemeContextValue = { theme: Theme; selectTheme: (id: ThemeId) => void; ready: boolean; error: string };
+const INTENSITY_KEY = 'gachi:color-intensity-v1';
+type ThemeContextValue = {
+  theme: Theme; selectTheme: (id: ThemeId) => void;
+  intensity: ColorIntensity; selectIntensity: (next: ColorIntensity) => void;
+  ready: boolean; error: string;
+};
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [id, setId] = useState<ThemeId>('soft');
+  const [intensity, setIntensity] = useState<ColorIntensity>('original');
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const writes = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(KEY).then(saved => {
+    AsyncStorage.multiGet([KEY, INTENSITY_KEY]).then(entries => {
+      const saved = entries.find(([key]) => key === KEY)?.[1];
+      const savedIntensity = entries.find(([key]) => key === INTENSITY_KEY)?.[1];
       if (active && (saved === 'editorial' || saved === 'soft' || saved === 'night')) setId(saved);
+      if (active && (savedIntensity === 'original' || savedIntensity === 'soft')) setIntensity(savedIntensity);
     }).catch(() => {
       if (active) setError('Theme storage is unavailable. You can still switch themes.');
     }).finally(() => { if (active) setReady(true); });
@@ -63,7 +84,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  return <ThemeContext.Provider value={{ theme: themes[id], selectTheme, ready, error }}>{children}</ThemeContext.Provider>;
+  function selectIntensity(next: ColorIntensity) {
+    if (!ready) return;
+    setIntensity(next);
+    setError('');
+    writes.current = writes.current.then(() => AsyncStorage.setItem(INTENSITY_KEY, next)).catch(() => {
+      setError('Your color preference could not be saved. It will remain active for this session.');
+    });
+  }
+
+  return <ThemeContext.Provider value={{ theme: getTheme(id, intensity), selectTheme, intensity, selectIntensity, ready, error }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

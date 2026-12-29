@@ -3,7 +3,7 @@ import { useLocale } from '../components/locale';
 import { PushSettings } from '../components/push-settings';
 import Feather from '@expo/vector-icons/Feather';
 import { Pressable, Text, View } from 'react-native';
-import { themes, useTheme } from '../components/theme';
+import { getTheme, themes, useTheme } from '../components/theme';
 import { Button, Card, Heading, ResponsiveGrid, Screen, useAppLayout, useAppStyles } from '../components/ui';
 import AccountCard from '../components/account-card';
 import { AccountSecurity } from '../components/account-security';
@@ -12,7 +12,7 @@ import { useAuth } from '../components/auth';
 
 export default function Profile() {
   const {t:tr}=useLocale();
-  const { theme, selectTheme, ready, error } = useTheme();
+  const { theme, selectTheme, intensity, selectIntensity, ready, error } = useTheme();
   const styles = useAppStyles();
   const {session}=useAuth();
   const {locale,selectLocale,ready:localeReady,t}=useLocale();
@@ -37,7 +37,8 @@ export default function Profile() {
       <Text style={styles.cardTitle}>{tr("Appearance")}</Text>
       <Text style={styles.subtitle}>{tr("Choose a look for your entire app.")}</Text>
       <ResponsiveGrid minItemWidth={260} maxColumns={2} gap={12}>
-      {Object.values(themes).map(option => {
+      {Object.values(themes).map(base => {
+        const option = getTheme(base.id, intensity);
         const selected = theme.id === option.id;
         return <Pressable
           key={option.id}
@@ -64,7 +65,24 @@ export default function Profile() {
         </Pressable>;
       })}
       </ResponsiveGrid>
-      {error ? <Text accessibilityRole="alert" style={{ color: theme.danger }}>{error}</Text> : null}
+      <Text style={styles.label}>{tr("Color intensity")}</Text>
+      <Text style={styles.subtitle}>{tr("Soften button and accent colors without changing your theme.")}</Text>
+      <ResponsiveGrid minItemWidth={135} maxColumns={2} gap={10}>
+        {(['original', 'soft'] as const).map(value => {
+          const selected = intensity === value;
+          const label = tr(value === 'original' ? 'Original colors' : 'Soft colors');
+          const palette = getTheme(theme.id, value);
+          return <Pressable key={value} accessibilityRole="radio" accessibilityLabel={label}
+            aria-checked={selected} accessibilityState={{checked:selected, disabled:!ready}}
+            disabled={!ready} onPress={() => selectIntensity(value)}
+            style={{flexDirection:'row',alignItems:'center',gap:9,minHeight:48,padding:12,borderRadius:14,borderWidth:1.5,borderColor:selected?theme.accent:theme.border,backgroundColor:selected?theme.accentSoft:theme.background}}>
+            <View style={{width:18,height:18,borderRadius:9,backgroundColor:palette.accent}}/>
+            <Text style={[styles.label,{flex:1}]}>{label}</Text>
+            {selected && <Feather name="check-circle" size={18} color={theme.accent}/>}
+          </Pressable>;
+        })}
+      </ResponsiveGrid>
+      {error ? <Text accessibilityRole="alert" style={{ color: theme.danger }}>{tr(error)}</Text> : null}
     </Card>
     </View>
     </View>
