@@ -7,6 +7,7 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import { ThemeProvider, useTheme } from '../components/theme';
 import { LocaleProvider,useLocale } from '../components/locale';
 import { AuthProvider } from '../components/auth';
+import {BrowserTabBadge} from '../components/browser-tab-badge';
 import { FriendRequestBadgeProvider,useFriendRequestBadge } from '../components/friend-request-badge';
 import { SIDEBAR_WIDTH, useAppLayout } from '../components/ui';
 
@@ -94,5 +95,5 @@ function Navigation() {
 
 export default function Layout() {
   useEffect(()=>{registerOfflineShell();},[]);
-  return <LocaleProvider><ThemeProvider><AuthProvider><FriendRequestBadgeProvider><Navigation /></FriendRequestBadgeProvider></AuthProvider></ThemeProvider></LocaleProvider>;
+  return <LocaleProvider><ThemeProvider><AuthProvider><BrowserTabBadge/><FriendRequestBadgeProvider><Navigation /></FriendRequestBadgeProvider></AuthProvider></ThemeProvider></LocaleProvider>;
 }

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import {notifyUnreadChanged} from './unread-events';
 import type { PublicProfile } from './friends';
 
 export type NotificationType='friend_request'|'friend_accepted'|'trip_invitation'|'join_request'|'join_accepted'|'join_declined'|'invitation_accepted'|'invitation_declined'|'trip_changed'|'itinerary_proposed'|'itinerary_confirmed'|'itinerary_changed'|'checklist_assigned';
@@ -32,4 +33,5 @@ export async function markRead(userId:string,id?:string){
   let query=client().from('notifications').update({is_read:true}).eq('recipient_id',userId).eq('is_read',false);
   if(id)query=query.eq('id',id);
   const r=await query;if(r.error)throw r.error;
+  notifyUnreadChanged();
 }

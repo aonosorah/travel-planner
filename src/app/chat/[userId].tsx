@@ -30,14 +30,17 @@ function Thread({peer,self}:{peer:string;self:string}){
       if(!friends.length){initial.current=true;setPerson(null);setRows([]);setOlder([]);setHasOlder(false);return;}
       setPerson(friends[0]);setRows(previous=>Array.from(new Map([...previous,...messages].map(m=>[m.id,m])).values()));if(initial.current){setHasOlder(messages.length===50);initial.current=false;}
       setError('');
-      await markRead(peer,messages,self);
+      // An open conversation in a background browser tab is not being read.
+      if(Platform.OS!=='web'||!document.hidden)await markRead(peer,messages,self);
     }catch(cause){if(live()){setError(message(cause));setPerson(null);setRows([]);setOlder([]);initial.current=true;}}
     finally{if(request.current===version)request.current=null;if(live())setLoading(false);}
   },[peer,self]);
   useFocusEffect(useCallback(()=>{
     focused.current=true;generation.current++;initial.current=true;atBottom.current=true;setLoading(true);setPerson(null);setRows([]);setOlder([]);setDraft('');void refresh();
     const timer=setInterval(refresh,5000);
-    return()=>{focused.current=false;generation.current++;clearInterval(timer);};
+    const onVisible=()=>{if(!document.hidden)void refresh();};
+    if(Platform.OS==='web')document.addEventListener('visibilitychange',onVisible);
+    return()=>{focused.current=false;generation.current++;clearInterval(timer);if(Platform.OS==='web')document.removeEventListener('visibilitychange',onVisible);};
   },[refresh]));
   async function send(){
     if(lock.current||!person||!draft.trim())return;

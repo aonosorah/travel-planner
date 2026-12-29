@@ -9,7 +9,7 @@ const user={id:owner,email:'tester@example.invalid',aud:'authenticated',role:'au
 const b64=(value:unknown)=>btoa(JSON.stringify(value)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 
 const friend='10000000-0000-4000-8000-000000000002';
-async function stubProject(page:Page, savingsFixture=false,friendFixture=false){
+async function stubProject(page:Page, savingsFixture=false,friendFixture=false,noticeFixture={unread:0}){
   const trips=[{id:tripId,owner_id:owner,destination:'Seoul, South Korea',travel_window:'April 2028',starts_on:null,ends_on:null,visibility:'friends',open_to_friends:true,created_at:'2026-01-01T00:00:00Z'}];
   const calls:string[]=[];
   const friendTwo='10000000-0000-4000-8000-000000000003';
@@ -30,7 +30,10 @@ async function stubProject(page:Page, savingsFixture=false,friendFixture=false){
     const json=(body:unknown,status=200)=>route.fulfill({status,headers,body:JSON.stringify(body)});
     if(method==='OPTIONS')return route.fulfill({status:204,headers});
     if(method==='HEAD'){
-      const count=url.pathname.endsWith('/friendships')&&url.searchParams.get('recipient_id')==='eq.'+owner&&url.searchParams.get('status')==='eq.pending'?friendRows.filter(f=>f.recipient_id===owner&&f.status==='pending').length:0;
+      const recipient=url.searchParams.get('recipient_id')==='eq.'+owner;
+      const count=recipient&&url.pathname.endsWith('/friendships')&&url.searchParams.get('status')==='eq.pending'?friendRows.filter(f=>f.recipient_id===owner&&f.status==='pending').length
+        :recipient&&url.pathname.endsWith('/direct_messages')&&url.searchParams.get('read_at')==='is.null'?chatRows.filter(row=>row.recipient_id===owner&&!row.read_at).length
+        :recipient&&url.pathname.endsWith('/notifications')&&url.searchParams.get('is_read')==='eq.false'?noticeFixture.unread:0;
       return route.fulfill({status:200,headers:{...headers,'content-range':'*/'+count}});
     }
     if(url.pathname==='/auth/v1/recover')return json({});
@@ -83,6 +86,8 @@ async function stubProject(page:Page, savingsFixture=false,friendFixture=false){
     if(table==='direct_message_history')return json(req.postDataJSON().peer===friend?[...chatRows].reverse():[]);
     if(table==='mark_direct_messages_read'){for(const row of chatRows)if(row.recipient_id===owner&&req.postDataJSON().message_ids.includes(row.id))row.read_at=new Date().toISOString();return json(null);}
     if(table==='direct_messages'&&method==='POST'){chatRows.push({...req.postDataJSON(),id:'50000000-0000-4000-8000-'+String(chatRows.length+1).padStart(12,'0'),created_at:new Date().toISOString(),read_at:null});return route.fulfill({status:201,headers});}
+    if(table==='notifications'&&method==='PATCH'){noticeFixture.unread=0;return json([]);}
+    if(table==='notifications'&&method==='GET')return json(Array.from({length:noticeFixture.unread},(_,i)=>({id:'70000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),recipient_id:owner,actor_id:null,trip_id:null,event_type:'friend_request',is_read:false,created_at:'2026-12-20T10:00:00Z'})));
     if(table==='my_blocked_users')return json([]);
     if(table==='profile_passport_sections'){
       if(method==='POST'){const row=req.postDataJSON();passport.set(row.user_id+':'+row.section,row);return route.fulfill({status:201,headers});}
@@ -453,4 +458,42 @@ test('friend tab counts only incoming pending requests and clears after response
   await expect(page.getByRole('tab',{name:'Friends',exact:true})).toBeVisible();
   await expect(page.getByText('Sent requests (1)',{exact:true})).toBeVisible();
   await assertNoHorizontalScroll(page);
+});
+
+
+test('browser tab title: combined unread count, polling, read and sign out',async({page})=>{
+  const notices={unread:2};
+  await page.clock.install();
+  await stubProject(page,false,false,notices);
+  await page.goto('/profile');
+  await expect(page).toHaveTitle('Gachi');
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page).toHaveTitle('(3) Gachi');
+  notices.unread=3;
+  await page.clock.fastForward(15000);
+  await expect(page).toHaveTitle('(4) Gachi');
+  await openTab(page,'Home');
+  await page.getByRole('button',{name:'Notifications: 3 unread',exact:true}).click();
+  await expect(page.getByText('3 unread',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Mark all as read',exact:true}).click();
+  await expect(page).toHaveTitle('(1) Gachi');
+  await openTab(page,'Messages');
+  // Simulate the tab being hidden while its conversation receives messages.
+  await page.evaluate(()=>Object.defineProperty(document,'hidden',{configurable:true,value:true}));
+  await page.getByRole('button',{name:'Chat with Bestie',exact:true}).click();
+  await expect(page.getByLabel('Write a message',{exact:true})).toBeVisible();
+  await page.clock.fastForward(10000);
+  await expect(page).toHaveTitle('(1) Gachi');
+  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
+  await expect(page).toHaveTitle('Gachi');
+  notices.unread=1;
+  await page.clock.fastForward(15000);
+  await expect(page).toHaveTitle('(1) Gachi');
+  await openTab(page,'Profile');
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await expect(page).toHaveTitle('Gachi');
+  await page.clock.fastForward(15000);
+  await expect(page).toHaveTitle('Gachi');
 });
