@@ -32,7 +32,7 @@ npm run test:report
 npm run build:web
 ```
 
-The browser suite runs at 1440 and 320 CSS px using a synthetic API on an invalid domain intercepted by Playwright. It does not contact the configured Supabase project, public geocoding or map services, or alter real records. It checks theme persistence, draft CRUD, navigation, signed-in trip screen routing, cloud trip create/delete against fixtures, sign-out, and denied-route UI. It does **not** establish live backend authorization or native compatibility. Run the existing rollback-only `supabase/tests/membership_security.sql` using an administrator connection and `psql -v ON_ERROR_STOP=1 -f ...` only on a dedicated test database.
+The browser suite runs at 1440 and 320 CSS px using a synthetic API on an invalid domain intercepted by Playwright. It does not contact the configured Supabase project, public geocoding or map services, or alter real records. It checks theme persistence, guest trip-creation gate, legacy draft viewing/removal, navigation, signed-in trip screen routing, cloud trip create/delete against fixtures, sign-out, and denied-route UI. It does **not** establish live backend authorization or native compatibility. Run the existing rollback-only `supabase/tests/membership_security.sql` using an administrator connection and `psql -v ON_ERROR_STOP=1 -f ...` only on a dedicated test database.
 
 ## Real accounts — release acceptance
 
@@ -40,7 +40,7 @@ The browser suite runs at 1440 and 320 CSS px using a synthetic API on an invali
 | --- | --- |
 | Auth | A/B/C register, confirm email, sign in, choose unique username. Wrong passwords and duplicate usernames show errors. Reload preserves session, sign out removes access. |
 | Appearance | Select all three themes; reload; verify preference persists on that device, desktop sidebar and lower tabs on small widths. |
-| Local drafts | Create, reload, remove; sign in and view local drafts; verify drafts never appear in account trips without explicit creation. |
+| Trips and legacy drafts | Guest cannot create or view trips; direct route and sign-out show the login gate. Sign in to view/remove old local drafts; no new local draft creation and no automatic publication. |
 | Friends | A requests B; B accepts; C stays unrelated. Search by username. Verify no email exposure. |
 | Trip visibility | A creates private, friend-visible and invite-only test trips. C cannot see them. B sees only permitted summaries; pending join/invite cannot open private modules. |
 | Membership | B requests to join; A accepts. B gains access. A removes B, B refreshes and loses access. Old invitation cannot rejoin; fresh request or invite can. B can also leave voluntarily. |

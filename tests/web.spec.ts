@@ -103,8 +103,8 @@ async function assertNoHorizontalScroll(page:Page){
 async function openTab(page:Page,name:string){
   await page.getByRole('tab',{name,exact:true}).click();
 }
-test('guest: theme persistence, local draft create / reload / remove, navigation',async({page})=>{
-  await stubProject(page);
+test('guest: theme persistence, trip creation gate, navigation',async({page})=>{
+  const calls=await stubProject(page);
   await page.goto('/');
   await expect(page.getByText('Where to next?',{exact:true})).toBeVisible();
   await openTab(page,'Profile');
@@ -120,14 +120,13 @@ test('guest: theme persistence, local draft create / reload / remove, navigation
   await page.reload();
   await expect(night).toHaveAttribute('aria-checked','true');
   await openTab(page,'Trips');
-  await page.getByLabel('Destination',{exact:true}).fill('Kyoto test draft');
-  await page.getByLabel('Travel dates',{exact:true}).fill('April 2028');
-  await page.getByRole('button',{name:'Save trip',exact:true}).click();
-  await expect(page.getByText('Kyoto test draft',{exact:true})).toBeVisible();
+  await expect(page.getByText('Sign in to plan your trips',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('Destination',{exact:true})).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText('Kyoto test draft',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Remove',exact:true}).click();
-  await expect(page.getByText('Kyoto test draft',{exact:true})).toHaveCount(0);
+  await expect(page.getByText('Sign in to plan your trips',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Sign in or create an account',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();
+  expect(calls).not.toContain('POST trips');
   await openTab(page,'Friends');
   await expect(page.getByText('Sign in to connect',{exact:true})).toBeVisible();
   await openTab(page,'Memories');
@@ -179,6 +178,9 @@ test('signed-in fixture: all trip modules, create / delete, denied direct route,
   await openTab(page,'Profile');
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();
+  await openTab(page,'Trips');
+  await expect(page.getByText('Sign in to plan your trips',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('Destination',{exact:true}).filter({visible:true})).toHaveCount(0);
 });
 
 test('profile editing, recovery UI and password change',async({page})=>{
@@ -362,4 +364,25 @@ test('map provider failure leaves manual pin controls available',async({page})=>
   await expect(page.getByLabel('Latitude',{exact:true})).toBeVisible();
   await expect(page.getByLabel('Longitude',{exact:true})).toBeVisible();
   await assertNoHorizontalScroll(page);
+});
+
+test('legacy drafts preserved, inaccessible to guests, removable after sign-in',async({page})=>{
+  const calls=await stubProject(page);
+  await page.goto('/trips');
+  await page.evaluate(()=>localStorage.setItem('gachi:trip-drafts-v1',JSON.stringify([{id:'old-draft',destination:'Kyoto test draft',month:'April 2028',openToFriends:false}])));
+  await expect(page.getByText('Sign in to plan your trips',{exact:true})).toBeVisible();
+  await expect(page.getByText('Kyoto test draft',{exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Sign in or create an account',exact:true}).click();
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(user.email,{exact:true})).toBeVisible();
+  await openTab(page,'Trips');
+  await page.getByRole('button',{name:'View local drafts',exact:true}).click();
+  await expect(page.getByText('Kyoto test draft',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Save trip',exact:true}).filter({visible:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Remove',exact:true}).click();
+  await expect(page.getByText('Kyoto test draft',{exact:true})).toHaveCount(0);
+  expect(await page.evaluate(()=>localStorage.getItem('gachi:trip-drafts-v1'))).toBe('[]');
+  expect(calls).not.toContain('POST trips');
 });

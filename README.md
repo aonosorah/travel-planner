@@ -18,7 +18,7 @@ npm run typecheck
 ```
 
 ## Current scope — private beta
-Expo + React Native + TypeScript with Expo Router; local drafts, Supabase authentication and profiles, friends, shared trips, itineraries and maps, budgets, accommodation shortlist, photo albums, checklist, reservations, private documents, inbox notifications, membership controls and three responsive themes.
+Expo + React Native + TypeScript with Expo Router; legacy local drafts, Supabase authentication and profiles, friends, shared trips, itineraries and maps, budgets, accommodation shortlist, photo albums, checklist, reservations, private documents, inbox notifications, membership controls and three responsive themes.
 
 See [QA checklist](docs/QA.md) and [beta release guide](docs/RELEASE.md). Public store publication is not ready until its release gates are complete.
 
@@ -37,7 +37,7 @@ Three selectable themes are available in Profile → Appearance: Editorial Explo
 5. Enable email/password signup, keep email confirmation enabled, and set the Auth Site URL and allowed redirect URLs to your trusted app URL for confirmation links.
 6. Open Profile, register a test account, confirm the email and return to Profile to sign in. Choose a unique username.
 
-The app retains local trip drafts and themes. Account trips and the social features below require the relevant migrations. Theme preference and local drafts remain device-local. Email confirmation requires returning to the app and signing in. Password recovery and native authentication deep links are not implemented yet.
+The app retains existing local trip drafts and themes; creating new trips requires a signed-in account. Account trips and the social features below require the relevant migrations. Theme preference and local drafts remain device-local. Email confirmation requires returning to the app and signing in. Password recovery and native authentication deep links are not implemented yet.
 
 ### Friends
 
@@ -45,7 +45,7 @@ After signing in and saving a username, use Friends to search an exact username 
 
 ### Shared trips
 
-Signed-in users now create, edit and delete trips in Supabase. New trips default to private; choose Friends to show them to accepted friends and enable Open to friends to accept join requests. Invite-only trips are visible to invitees and members. Owners manage incoming join requests and can invite accepted friends; accepting a request or invitation adds membership via the existing secured RPCs. Accepted participants retain access even if the owner changes feed visibility. Old device-local drafts are available under View local drafts and are never automatically published. Shared trip edits are owner-only; collaboration and additional modules are described below.
+Signed-in users now create, edit and delete trips in Supabase. New trips default to private; choose Friends to show them to accepted friends and enable Open to friends to accept join requests. Invite-only trips are visible to invitees and members. Owners manage incoming join requests and can invite accepted friends; accepting a request or invitation adds membership via the existing secured RPCs. Accepted participants retain access even if the owner changes feed visibility. Old device-local drafts are available to signed-in users under View local drafts for viewing/removal only; new trips require an account and are never automatically published from legacy drafts. Shared trip edits are owner-only; collaboration and additional modules are described below.
 
 ### Collaborative itinerary
 
