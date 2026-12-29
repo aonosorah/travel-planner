@@ -82,7 +82,7 @@ async function stubProject(page:Page, savingsFixture=false,friendFixture=false){
     }
     if(table==='direct_message_history')return json(req.postDataJSON().peer===friend?[...chatRows].reverse():[]);
     if(table==='mark_direct_messages_read'){for(const row of chatRows)if(row.recipient_id===owner&&req.postDataJSON().message_ids.includes(row.id))row.read_at=new Date().toISOString();return json(null);}
-    if(table==='direct_messages'&&method==='POST'){chatRows.push({...req.postDataJSON(),id:'50000000-0000-4000-8000-000000000002',created_at:new Date().toISOString(),read_at:null});return route.fulfill({status:201,headers});}
+    if(table==='direct_messages'&&method==='POST'){chatRows.push({...req.postDataJSON(),id:'50000000-0000-4000-8000-'+String(chatRows.length+1).padStart(12,'0'),created_at:new Date().toISOString(),read_at:null});return route.fulfill({status:201,headers});}
     if(table==='my_blocked_users')return json([]);
     if(table==='profile_passport_sections'){
       if(method==='POST'){const row=req.postDataJSON();passport.set(row.user_id+':'+row.section,row);return route.fulfill({status:201,headers});}
@@ -357,11 +357,35 @@ test('direct messages: inbox, send, read and denied stranger',async({page})=>{
   await page.getByRole('button',{name:'Chat with Bestie',exact:true}).click();
   await expect(page.getByLabel('Write a message',{exact:true})).toBeVisible();
   await expect(page.getByText('Seoul together?',{exact:true}).filter({visible:true}).last()).toBeVisible();
-  await page.getByLabel('Write a message',{exact:true}).fill('Absolutely!');
+  const composer=page.getByLabel('Write a message',{exact:true});
+  await composer.press('Enter');
+  await expect(composer).toHaveValue('');
+  expect(calls.filter(call=>call==='POST direct_messages')).toHaveLength(0);
+  await composer.fill('Let’s go!');
+  await composer.press('End');
+  await composer.press('Shift+Enter');
+  await expect(composer).toHaveValue('Let’s go!\n');
+  await composer.press('Backspace');
+  await composer.press('Enter');
+  await expect(page.getByText('Let’s go!',{exact:true}).filter({visible:true})).toBeVisible();
+  await expect(composer).toHaveValue('');
+  await composer.fill('Absolutely!');
+  await composer.press('Shift+Enter');
+  await expect(composer).toHaveValue('Absolutely!\n');
+  await composer.press('Backspace');
   await page.getByRole('button',{name:'Send message',exact:true}).click();
   await expect(page.getByText('Absolutely!',{exact:true})).toBeVisible();
-  expect(calls).toContain('POST direct_messages');
+  expect(calls.filter(call=>call==='POST direct_messages')).toHaveLength(2);
   expect(calls).toContain('POST mark_direct_messages_read');
+  const scrollStyles=await page.getByText('Absolutely!',{exact:true}).filter({visible:true}).evaluate(element=>{
+    const styles:string[]=[];
+    for(let ancestor=element.parentElement;ancestor;ancestor=ancestor.parentElement){
+      const style=getComputedStyle(ancestor);
+      if(['auto','scroll'].includes(style.overflowY))styles.push(style.scrollbarWidth);
+    }
+    return styles;
+  });
+  expect(scrollStyles.slice(0,2)).toEqual(['none','none']);
   await assertNoHorizontalScroll(page);
   await page.getByRole('button',{name:'Back to messages',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Messages',exact:true}).filter({visible:true})).toBeVisible();

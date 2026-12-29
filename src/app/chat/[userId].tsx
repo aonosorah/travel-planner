@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import {router,useFocusEffect,useLocalSearchParams} from 'expo-router';
 import {useCallback,useRef,useState,type ComponentRef} from 'react';
-import {ActivityIndicator,Pressable,ScrollView,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,Platform,Pressable,ScrollView,Text,TextInput,View,type TextInputKeyPressEvent} from 'react-native';
 import {useAuth} from '../../components/auth';
 import {useLocale} from '../../components/locale';
 import {useTheme} from '../../components/theme';
@@ -12,7 +12,7 @@ import {message} from '../../lib/profiles';
 
 export default function Chat(){
   const {session}=useAuth(),{userId}=useLocalSearchParams<{userId:string}>(),{t}=useLocale();
-  if(!session||typeof userId!=='string'||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(userId)||userId===session.user.id)return <Screen><EmptyState title={t('Conversation unavailable')} description={t('Only accepted friends can exchange messages.')}/><Button label={t('Back to messages')} onPress={()=>router.navigate('/messages')}/></Screen>;
+  if(!session||typeof userId!=='string'||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(userId)||userId===session.user.id)return <Screen hideScrollbar><EmptyState title={t('Conversation unavailable')} description={t('Only accepted friends can exchange messages.')}/><Button label={t('Back to messages')} onPress={()=>router.navigate('/messages')}/></Screen>;
   return <Thread key={session.user.id+':'+userId} peer={userId} self={session.user.id}/>;
 }
 function Thread({peer,self}:{peer:string;self:string}){
@@ -47,6 +47,14 @@ function Thread({peer,self}:{peer:string;self:string}){
     catch(cause){if(focused.current&&version===generation.current)setError(message(cause));}
     finally{lock.current=false;setSending(false);}
   }
+  function handleComposerKey(event:TextInputKeyPressEvent){
+    // React Native Web forwards the browser keyboard event to onKeyPress.
+    // Native mobile keeps its multiline keyboard and explicit Send button.
+    const key=event.nativeEvent as unknown as KeyboardEvent;
+    if(key.key!=='Enter'||key.shiftKey||key.isComposing||key.keyCode===229)return;
+    event.preventDefault();
+    if(!key.repeat)void send();
+  }
   const all=Array.from(new Map([...older,...rows].map(m=>[m.id,m])).values()).sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
   async function loadOlder(){
     if(pageLock.current||!all.length)return;
@@ -57,14 +65,14 @@ function Thread({peer,self}:{peer:string;self:string}){
     finally{pageLock.current=false;setPaging(false);}
   }
   const name=person?.display_name||person?.username||t('Traveler');
-  return <Screen>
+  return <Screen hideScrollbar>
     <Pressable accessibilityRole="button" accessibilityLabel={t('Back to messages')} onPress={()=>router.navigate('/messages')} style={{flexDirection:'row',alignItems:'center',gap:8,minHeight:44}}><Feather name="arrow-left" size={20} color={theme.accent}/><Text style={{color:theme.accent,fontWeight:'700'}}>{t('Back to messages')}</Text></Pressable>
     {loading?<ActivityIndicator color={theme.accent}/>:!person?<EmptyState title={t('Conversation unavailable')} description={t('Only accepted friends can exchange messages.')}/>:<>
       <Card>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Traveler profile')} onPress={()=>router.push({pathname:'/traveler/[userId]',params:{userId:peer}})} style={{flexDirection:'row',alignItems:'center',gap:12}}>
           <TravelerAvatar name={name} path={person.avatar_path} size={48}/><View style={{flex:1,minWidth:0}}><Text style={styles.cardTitle}>{name}</Text><Text style={styles.subtitle}>{person.username?'@'+person.username:t('Traveler')}</Text></View><Feather name="chevron-right" color={theme.muted} size={20}/>
         </Pressable>
-        <ScrollView ref={scroll} nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{maxHeight:420}} contentContainerStyle={{gap:12,paddingVertical:4}} onScroll={({nativeEvent:e})=>{atBottom.current=e.contentSize.height-e.layoutMeasurement.height-e.contentOffset.y<80;}} scrollEventThrottle={100} onContentSizeChange={()=>{if(atBottom.current)scroll.current?.scrollToEnd({animated:false});}}>
+        <ScrollView ref={scroll} showsVerticalScrollIndicator={false} nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{maxHeight:420}} contentContainerStyle={{gap:12,paddingVertical:4}} onScroll={({nativeEvent:e})=>{atBottom.current=e.contentSize.height-e.layoutMeasurement.height-e.contentOffset.y<80;}} scrollEventThrottle={100} onContentSizeChange={()=>{if(atBottom.current)scroll.current?.scrollToEnd({animated:false});}}>
         {hasOlder&&<Button label={t(paging?'Please wait…':'Load older messages')} disabled={paging} onPress={loadOlder}/>}
         {!all.length&&<Text style={[styles.subtitle,{textAlign:'center',paddingVertical:30}]}>{t('Say hello and start planning your next adventure!')}</Text>}
         {all.map((row,index)=>{
@@ -79,7 +87,7 @@ function Thread({peer,self}:{peer:string;self:string}){
         })}
         </ScrollView>
       </Card>
-      <Card><TextInput accessibilityLabel={t('Write a message')} multiline maxLength={2000} value={draft} onChangeText={setDraft} editable={!sending} placeholder={t('Write a message')} placeholderTextColor={theme.muted} style={[styles.input,{minHeight:66,maxHeight:144,textAlignVertical:'top'}]}/><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12}}><Text style={styles.subtitle}>{draft.length}/2000</Text><Button label={t(sending?'Sending…':'Send message')} onPress={send} disabled={sending||!draft.trim()}/></View></Card>
+      <Card><TextInput accessibilityLabel={t('Write a message')} multiline maxLength={2000} value={draft} onChangeText={setDraft} onKeyPress={Platform.OS==='web'?handleComposerKey:undefined} editable={!sending} placeholder={t('Write a message')} placeholderTextColor={theme.muted} style={[styles.input,{minHeight:66,maxHeight:144,textAlignVertical:'top'}]}/><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12}}><Text style={styles.subtitle}>{draft.length}/2000</Text><Button label={t(sending?'Sending…':'Send message')} onPress={send} disabled={sending||!draft.trim()}/></View></Card>
     </>}
     {error?<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>:null}
   </Screen>;

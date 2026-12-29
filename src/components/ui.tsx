@@ -23,11 +23,11 @@ export function useAppStyles() {
   return useMemo(() => makeStyles(theme, compact, gutter, wide), [theme, compact, gutter, wide]);
 }
 
-export function Screen({ children, scrollRef }: { children: ReactNode; scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null> }) {
+export function Screen({ children, scrollRef, hideScrollbar = false }: { children: ReactNode; scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>; hideScrollbar?: boolean }) {
   const styles = useAppStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={!hideScrollbar} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <View style={styles.page}>{children}</View>
       </ScrollView>
     </SafeAreaView>
