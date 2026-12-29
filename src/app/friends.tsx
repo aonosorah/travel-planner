@@ -5,6 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../components/auth';
+import { useFriendRequestBadge } from '../components/friend-request-badge';
 import { useTheme } from '../components/theme';
 import { Button, Card, EmptyState, Heading, Screen, useAppStyles } from '../components/ui';
 import { acceptFriend, loadConnections, removeConnection, requestFriend, searchProfiles, type Connection, type PublicProfile } from '../lib/friends';
@@ -60,6 +61,7 @@ function FriendsList({ userId }: { userId: string }) {
   const {t:tr}=useLocale();
   const { theme } = useTheme();
   const styles = useAppStyles();
+  const {refresh:refreshBadge}=useFriendRequestBadge();
   const [me, setMe] = useState<PublicProfile | null>(null);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,12 +85,13 @@ function FriendsList({ userId }: { userId: string }) {
       if (loadVersion.current !== version) return;
       setMe(data.me);
       setConnections(data.connections);
+      void refreshBadge();
     } catch (cause) {
       if (loadVersion.current === version) setError(errorText(cause));
     } finally {
       if (loadVersion.current === version) setLoading(false);
     }
-  }, [userId]);
+  }, [userId,refreshBadge]);
 
   useFocusEffect(useCallback(() => {
     setResults(null);

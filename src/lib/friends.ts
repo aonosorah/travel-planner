@@ -75,3 +75,11 @@ export async function removeConnection(friendshipId: string) {
   const { error } = await client().from('friendships').delete().eq('id', friendshipId).select('id').single();
   if (error) throw error;
 }
+
+// Count unresolved incoming requests only; reading a notification does not resolve the request.
+export async function pendingFriendRequestCount(userId:string){
+  const {count,error}=await client().from('friendships').select('id',{count:'exact',head:true})
+    .eq('recipient_id',userId).eq('status','pending');
+  if(error)throw error;
+  return count??0;
+}

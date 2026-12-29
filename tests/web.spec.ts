@@ -9,9 +9,16 @@ const user={id:owner,email:'tester@example.invalid',aud:'authenticated',role:'au
 const b64=(value:unknown)=>btoa(JSON.stringify(value)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 
 const friend='10000000-0000-4000-8000-000000000002';
-async function stubProject(page:Page, savingsFixture=false){
+async function stubProject(page:Page, savingsFixture=false,friendFixture=false){
   const trips=[{id:tripId,owner_id:owner,destination:'Seoul, South Korea',travel_window:'April 2028',starts_on:null,ends_on:null,visibility:'friends',open_to_friends:true,created_at:'2026-01-01T00:00:00Z'}];
   const calls:string[]=[];
+  const friendTwo='10000000-0000-4000-8000-000000000003';
+  const friendThree='10000000-0000-4000-8000-000000000004';
+  const friendRows=friendFixture?[
+    {id:'60000000-0000-4000-8000-000000000001',requester_id:friend,recipient_id:owner,status:'pending',created_at:'2026-12-20T10:00:00Z'},
+    {id:'60000000-0000-4000-8000-000000000002',requester_id:friendTwo,recipient_id:owner,status:'pending',created_at:'2026-12-20T10:00:00Z'},
+    {id:'60000000-0000-4000-8000-000000000003',requester_id:owner,recipient_id:friendThree,status:'pending',created_at:'2026-12-20T10:00:00Z'},
+  ]:[];
   const chatRows=[{id:'50000000-0000-4000-8000-000000000001',sender_id:friend,recipient_id:owner,body:'Seoul together?',created_at:'2026-12-20T10:00:00Z',read_at:null as string|null}];
   let vote:string|null=null;
   let shared=false;
@@ -22,7 +29,10 @@ async function stubProject(page:Page, savingsFixture=false){
     const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,HEAD,OPTIONS','access-control-expose-headers':'content-range','content-type':'application/json'};
     const json=(body:unknown,status=200)=>route.fulfill({status,headers,body:JSON.stringify(body)});
     if(method==='OPTIONS')return route.fulfill({status:204,headers});
-    if(method==='HEAD')return route.fulfill({status:200,headers:{...headers,'content-range':'*/0'}});
+    if(method==='HEAD'){
+      const count=url.pathname.endsWith('/friendships')&&url.searchParams.get('recipient_id')==='eq.'+owner&&url.searchParams.get('status')==='eq.pending'?friendRows.filter(f=>f.recipient_id===owner&&f.status==='pending').length:0;
+      return route.fulfill({status:200,headers:{...headers,'content-range':'*/'+count}});
+    }
     if(url.pathname==='/auth/v1/recover')return json({});
     if(url.pathname==='/auth/v1/token'||url.pathname==='/auth/v1/verify'){
       const now=Math.floor(Date.now()/1000);
@@ -49,8 +59,20 @@ async function stubProject(page:Page, savingsFixture=false){
       const rows=id?trips.filter(t=>t.id===id):trips;
       return json(req.headers().accept?.includes('vnd.pgrst.object')?rows[0]:rows);
     }
+    if(table==='friendships'&&friendFixture){
+      const id=url.searchParams.get('id')?.replace(/^eq\./,'');
+      const row=friendRows.find(f=>f.id===id);
+      if(method==='PATCH'&&row){row.status=req.postDataJSON().status;return json({id});}
+      if(method==='DELETE'&&row){friendRows.splice(friendRows.indexOf(row),1);return json({id});}
+      if(method==='GET')return json(friendRows);
+    }
     if(table==='profiles'){
       if(method==='PATCH'){profile={...profile,...req.postDataJSON()};return json({id:owner});}
+      if(friendFixture&&url.searchParams.get('id')?.startsWith('in.'))return json([
+        {...profile,id:friend,username:'bestie',display_name:'Bestie'},
+        {...profile,id:friendTwo,username:'another',display_name:'Another traveler'},
+        {...profile,id:friendThree,username:'outbound',display_name:'Outbound traveler'}
+      ]);
       return json(req.headers().accept?.includes('vnd.pgrst.object')?profile:[profile]);
     }
     if(table==='direct_message_inbox'){
@@ -333,7 +355,8 @@ test('direct messages: inbox, send, read and denied stranger',async({page})=>{
   await openTab(page,'Messages');
   await expect(page.getByText('1 unread message',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Chat with Bestie',exact:true}).click();
-  await expect(page.getByText('Seoul together?',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('Write a message',{exact:true})).toBeVisible();
+  await expect(page.getByText('Seoul together?',{exact:true}).filter({visible:true}).last()).toBeVisible();
   await page.getByLabel('Write a message',{exact:true}).fill('Absolutely!');
   await page.getByRole('button',{name:'Send message',exact:true}).click();
   await expect(page.getByText('Absolutely!',{exact:true})).toBeVisible();
@@ -385,4 +408,25 @@ test('legacy drafts preserved, inaccessible to guests, removable after sign-in',
   await expect(page.getByText('Kyoto test draft',{exact:true})).toHaveCount(0);
   expect(await page.evaluate(()=>localStorage.getItem('gachi:trip-drafts-v1'))).toBe('[]');
   expect(calls).not.toContain('POST trips');
+});
+
+test('friend tab counts only incoming pending requests and clears after responses',async({page})=>{
+  await stubProject(page,false,true);
+  await page.goto('/profile');
+  await expect(page.getByRole('tab',{name:'Friends',exact:true})).toBeVisible();
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(user.email,{exact:true})).toBeVisible();
+  const two=page.getByRole('tab',{name:'Friends, 2 pending friend requests',exact:true});
+  await expect(two).toBeVisible();
+  await two.click();
+  await expect(page.getByText('Requests received (2)',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Accept',exact:true}).first().click();
+  await expect(page.getByRole('tab',{name:'Friends, 1 pending friend request',exact:true})).toBeVisible();
+  await expect(page.getByText('Your friends (1)',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Decline',exact:true}).click();
+  await expect(page.getByRole('tab',{name:'Friends',exact:true})).toBeVisible();
+  await expect(page.getByText('Sent requests (1)',{exact:true})).toBeVisible();
+  await assertNoHorizontalScroll(page);
 });
