@@ -206,29 +206,42 @@ test('guest: soft colors apply across themes and persist independently',async({p
   const soft=page.getByRole('radio',{name:'Soft colors',exact:true});
   const button=page.getByRole('button',{name:'Create an account instead',exact:true});
   await expect(original).toHaveAttribute('aria-checked','true');
-  for(const [name,originalColor,softColor] of [
-    ['Night Passport','rgb(162, 240, 205)','rgb(136, 176, 162)'],
-    ['Editorial Explorer','rgb(157, 68, 47)','rgb(135, 89, 77)'],
-    ['Soft Social','rgb(113, 61, 165)','rgb(119, 93, 137)'],
+  const card=page.getByText('Welcome back',{exact:true}).locator('..');
+  const desktopSidebar=page.getByRole('button',{name:'Gachi home',exact:true}).locator('..');
+  async function expectSurface(color:string){
+    await expect(card).toHaveCSS('background-color',color);
+    if((page.viewportSize()?.width??0)>=1050){
+      await expect(desktopSidebar).toHaveCSS('background-color',color);
+    }
+  }
+  for(const [name,originalColor,softColor,originalSurface,softSurface] of [
+    ['Night Passport','rgb(162, 240, 205)','rgb(136, 176, 162)','rgb(27, 37, 52)','rgb(27, 37, 52)'],
+    ['Editorial Explorer','rgb(157, 68, 47)','rgb(121, 80, 67)','rgb(255, 249, 240)','rgb(227, 217, 203)'],
+    ['Soft Social','rgb(113, 61, 165)','rgb(108, 82, 124)','rgb(255, 255, 255)','rgb(235, 227, 233)'],
   ]){
     const radio=page.getByRole('radio',{name,exact:true});
     await radio.click();
     await expect(original).toHaveAttribute('aria-checked','true');
     await expect(button).toHaveCSS('background-color',originalColor);
+    await expectSurface(originalSurface);
     await soft.click();
     await expect(soft).toHaveAttribute('aria-checked','true');
     await expect(button).toHaveCSS('background-color',softColor);
+    await expectSurface(softSurface);
     await assertNoHorizontalScroll(page);
     await page.reload();
     await expect(radio).toHaveAttribute('aria-checked','true');
     await expect(soft).toHaveAttribute('aria-checked','true');
     await expect(button).toHaveCSS('background-color',softColor);
+    await expectSurface(softSurface);
     await page.getByRole('radio',{name:name==='Night Passport'?'Soft Social':'Night Passport',exact:true}).click();
     await expect(soft).toHaveAttribute('aria-checked','true');
     await radio.click();
     await expect(button).toHaveCSS('background-color',softColor);
+    await expectSurface(softSurface);
     await original.click();
     await expect(button).toHaveCSS('background-color',originalColor);
+    await expectSurface(originalSurface);
   }
   await page.reload();
   await expect(original).toHaveAttribute('aria-checked','true');

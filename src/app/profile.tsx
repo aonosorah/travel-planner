@@ -66,7 +66,7 @@ export default function Profile() {
       })}
       </ResponsiveGrid>
       <Text style={styles.label}>{tr("Color intensity")}</Text>
-      <Text style={styles.subtitle}>{tr("Soften button and accent colors without changing your theme.")}</Text>
+      <Text style={styles.subtitle}>{tr("Reduce the brightness of backgrounds, cards and buttons without changing your theme.")}</Text>
       <ResponsiveGrid minItemWidth={135} maxColumns={2} gap={10}>
         {(['original', 'soft'] as const).map(value => {
           const selected = intensity === value;

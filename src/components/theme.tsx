@@ -34,10 +34,18 @@ export const themes: Record<ThemeId, Theme> = {
   },
 };
 
-// Muted accents keep text contrast without the original saturated button colors.
+// Lower-luminance surfaces and muted accents reduce glare while preserving readable text.
 const mutedThemes: Record<ThemeId, Theme> = {
-  editorial: { ...themes.editorial, accent: '#87594D', accentSoft: '#EEE1D9' },
-  soft: { ...themes.soft, accent: '#775D89', accentSoft: '#EDE6EF' },
+  editorial: {
+    ...themes.editorial, background: '#DCD2C4', surface: '#E3D9CB',
+    muted: '#635045', accent: '#795043', onAccent: '#F2EDE6',
+    accentSoft: '#E0CFC3', border: '#C2B6A8',
+  },
+  soft: {
+    ...themes.soft, background: '#E0D8E0', surface: '#EBE3E9',
+    muted: '#60536D', accent: '#6C527C', onAccent: '#F4EFF4',
+    accentSoft: '#E2D5E6', border: '#C8BCCB',
+  },
   night: { ...themes.night, accent: '#88B0A2', accentSoft: '#263A37' },
 };
 

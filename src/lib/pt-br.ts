@@ -51,7 +51,7 @@ Object.assign(translations,{
 
 Object.assign(translations,{
   'Color intensity':'Intensidade das cores',
-  'Soften button and accent colors without changing your theme.':'Suavize as cores dos botões e destaques sem mudar seu tema.',
+  'Reduce the brightness of backgrounds, cards and buttons without changing your theme.':'Reduza a intensidade dos fundos, cartões e botões sem mudar seu tema.',
   'Original colors':'Cores originais',
   'Soft colors':'Cores suaves',
   'Your color preference could not be saved. It will remain active for this session.':'Não foi possível salvar sua preferência de cores. Ela permanecerá ativa nesta sessão.'
