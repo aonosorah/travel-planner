@@ -8,9 +8,11 @@ const otherTrip='20000000-0000-4000-8000-000000000099';
 const user={id:owner,email:'tester@example.invalid',aud:'authenticated',role:'authenticated',created_at:'2026-01-01T00:00:00Z',app_metadata:{provider:'email',providers:['email']},user_metadata:{}};
 const b64=(value:unknown)=>btoa(JSON.stringify(value)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 
+const friend='10000000-0000-4000-8000-000000000002';
 async function stubProject(page:Page, savingsFixture=false){
   const trips=[{id:tripId,owner_id:owner,destination:'Seoul, South Korea',travel_window:'April 2028',starts_on:null,ends_on:null,visibility:'friends',open_to_friends:true,created_at:'2026-01-01T00:00:00Z'}];
   const calls:string[]=[];
+  const chatRows=[{id:'50000000-0000-4000-8000-000000000001',sender_id:friend,recipient_id:owner,body:'Seoul together?',created_at:'2026-12-20T10:00:00Z',read_at:null as string|null}];
   let vote:string|null=null;
   let shared=false;
   const passport=new Map<string,{user_id:string;section:string;shared:boolean;entries:string[]}>();
@@ -51,6 +53,14 @@ async function stubProject(page:Page, savingsFixture=false){
       if(method==='PATCH'){profile={...profile,...req.postDataJSON()};return json({id:owner});}
       return json(req.headers().accept?.includes('vnd.pgrst.object')?profile:[profile]);
     }
+    if(table==='direct_message_inbox'){
+      const peer=req.postDataJSON()?.peer;
+      const last=chatRows.at(-1)!;
+      return json(!peer||peer===friend?[{friend_id:friend,username:'bestie',display_name:'Bestie',avatar_path:null,last_body:last.body,last_at:last.created_at,last_sender:last.sender_id,unread_count:chatRows.filter(r=>r.recipient_id===owner&&!r.read_at).length}]:[]);
+    }
+    if(table==='direct_message_history')return json(req.postDataJSON().peer===friend?[...chatRows].reverse():[]);
+    if(table==='mark_direct_messages_read'){for(const row of chatRows)if(row.recipient_id===owner&&req.postDataJSON().message_ids.includes(row.id))row.read_at=new Date().toISOString();return json(null);}
+    if(table==='direct_messages'&&method==='POST'){chatRows.push({...req.postDataJSON(),id:'50000000-0000-4000-8000-000000000002',created_at:new Date().toISOString(),read_at:null});return route.fulfill({status:201,headers});}
     if(table==='my_blocked_users')return json([]);
     if(table==='profile_passport_sections'){
       if(method==='POST'){const row=req.postDataJSON();passport.set(row.user_id+':'+row.section,row);return route.fulfill({status:201,headers});}
@@ -309,4 +319,30 @@ test('social passport: wishlist, country, independent sharing, reload',async({pa
   await wish.getByRole('button',{name:'Make private',exact:true}).click();
   await expect(wish.getByText('Only me',{exact:true})).toBeVisible();
   await assertNoHorizontalScroll(page);
+});
+
+test('direct messages: inbox, send, read and denied stranger',async({page})=>{
+  const calls=await stubProject(page);
+  await page.goto('/profile');
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(user.email,{exact:true})).toBeVisible();
+  await openTab(page,'Messages');
+  await expect(page.getByText('1 unread message',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Chat with Bestie',exact:true}).click();
+  await expect(page.getByText('Seoul together?',{exact:true})).toBeVisible();
+  await page.getByLabel('Write a message',{exact:true}).fill('Absolutely!');
+  await page.getByRole('button',{name:'Send message',exact:true}).click();
+  await expect(page.getByText('Absolutely!',{exact:true})).toBeVisible();
+  expect(calls).toContain('POST direct_messages');
+  expect(calls).toContain('POST mark_direct_messages_read');
+  await assertNoHorizontalScroll(page);
+  await page.getByRole('button',{name:'Back to messages',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Messages',exact:true}).filter({visible:true})).toBeVisible();
+  await expect(page.getByText('You: Absolutely!',{exact:true}).filter({visible:true})).toBeVisible();
+  await expect(page.getByText('1 unread message',{exact:true}).filter({visible:true})).toHaveCount(0);
+  await page.goto('/chat/10000000-0000-4000-8000-000000000099');
+  await expect(page.getByText('Conversation unavailable',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('Write a message',{exact:true})).toHaveCount(0);
 });

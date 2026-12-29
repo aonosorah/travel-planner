@@ -8,6 +8,7 @@ import { useTheme } from '../../components/theme';
 import { Button,Card,EmptyState,Heading,Screen,useAppStyles } from '../../components/ui';
 import { SocialPassport } from '../../components/social-passport';
 import { TravelerAvatar } from '../../components/traveler-avatar';
+import { loadConnections } from '../../lib/friends';
 import { blockUser,getTraveler,message,reportReasons,reportUser,type Traveler } from '../../lib/profiles';
 
 export default function TravelerScreen(){
@@ -22,12 +23,14 @@ function TravelerDetail({target,self}:{target:string;self:string}){
   const {theme}=useTheme(),styles=useAppStyles();
   const [data,setData]=useState<Traveler|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
   const [mode,setMode]=useState<'report'|'block'|null>(null),[reason,setReason]=useState<typeof reportReasons[number]|null>(null),[details,setDetails]=useState('');
+  const [friend,setFriend]=useState(false);
   const [error,setError]=useState(''),[notice,setNotice]=useState('');
   useFocusEffect(useCallback(()=>{
-    let active=true;setLoading(true);setData(null);setError('');
+    let active=true;setLoading(true);setData(null);setFriend(false);setError('');
+    if(target!==self)void loadConnections(self).then(({connections})=>{if(active)setFriend(connections.some(c=>c.person?.id===target&&c.friendship.status==='accepted'));}).catch(()=>{});
     void getTraveler(target).then(p=>{if(active)setData(p);}).catch(cause=>{if(active)setError(message(cause));}).finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
-  },[target]));
+  },[target,self]));
   async function submit(){
     if(busy||!data||target===self)return;
     setBusy(true);setError('');setNotice('');
@@ -51,6 +54,7 @@ function TravelerDetail({target,self}:{target:string;self:string}){
         {data.home_base?<View style={{flexDirection:'row',gap:10,alignItems:'center'}}><Feather name="map-pin" color={theme.accent} size={20}/><View style={{flex:1}}><Text style={styles.label}>{tr("Home base")}</Text><Text style={styles.subtitle}>{data.home_base}</Text></View></View>:null}
         {data.dream_destination?<View style={{flexDirection:'row',gap:10,alignItems:'center'}}><Feather name="compass" color={theme.accent} size={20}/><View style={{flex:1}}><Text style={styles.label}>{tr("Dream destination")}</Text><Text style={styles.subtitle}>{data.dream_destination}</Text></View></View>:null}
       </Card>
+      {friend&&<Button label={tr('Send message')} onPress={()=>router.push({pathname:'/chat/[userId]',params:{userId:target}})}/>}
       <SocialPassport key={target+':'+self} target={target} self={self}/>
       {target===self?<Button label={tr("Edit my profile")} onPress={()=>router.navigate('/profile')}/>:<Card>
         <Text style={styles.cardTitle}>{tr("Safety")}</Text>

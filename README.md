@@ -106,3 +106,7 @@ See [Account setup and moderation](docs/ACCOUNT.md) for migration 012, recovery 
 ## Collaboration and travel tools
 
 See [the beta setup guide](docs/TRAVEL_TOOLS.md) for migration 013, invite links, voting, PDF/calendar exports, offline itineraries, bilingual UI, currency/weather and optional native push configuration.
+
+### Direct messages
+
+Apply `supabase/migrations/20261221001500_direct_messages.sql` after the profile safety migration. Messages appear in the Messages tab, accepted friends list and traveler profile. Conversations refresh while open, have unread counts and read receipts, and use database-level participant/accepted-friend checks. Text only (2,000 characters); no push, attachments, group chats or end-to-end encryption. Removing/blocking a friend hides the conversation; history is retained and can reappear after a new accepted friendship. Account deletion cascades to messages. Run `supabase/tests/direct_messages.sql` in a development database to verify access controls (the test rolls back).

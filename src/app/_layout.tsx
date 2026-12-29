@@ -12,6 +12,7 @@ import { SIDEBAR_WIDTH, useAppLayout } from '../components/ui';
 const tabs = [
   { name: 'index', title: 'Home', icon: 'home', href: '/' },
   { name: 'trips', title: 'Trips', icon: 'briefcase', href: '/trips' },
+  { name: 'messages', title: 'Messages', icon: 'message-circle', href: '/messages' },
   { name: 'friends', title: 'Friends', icon: 'users', href: '/friends' },
   { name: 'memories', title: 'Memories', icon: 'image', href: '/memories' },
   { name: 'profile', title: 'Profile', icon: 'user', href: '/profile' },
@@ -21,7 +22,7 @@ function DesktopNavigation({ active }: { active: string }) {
   const {t:tr}=useLocale();
   const { theme } = useTheme();
   const {t}=useLocale();
-  const section = active.startsWith('traveler/') ? 'friends' : active.includes('[tripId]') ? (active.startsWith('album/') ? 'memories' : 'trips') : active;
+  const section = active.startsWith('chat/') ? 'messages' : active.startsWith('traveler/') ? 'friends' : active.includes('[tripId]') ? (active.startsWith('album/') ? 'memories' : 'trips') : active;
   return <View style={{width:SIDEBAR_WIDTH,backgroundColor:theme.surface,borderRightWidth:1,borderRightColor:theme.border,padding:18,gap:32}}>
     <Pressable accessibilityRole="button" accessibilityLabel={tr("Gachi home")} onPress={()=>router.navigate('/')} style={{paddingHorizontal:9,paddingTop:16}}>
       <Text style={{fontSize:36,fontWeight:'800',fontFamily:theme.headingFont,letterSpacing:-2,color:theme.accent}}>gachi.</Text>
@@ -72,6 +73,7 @@ function Navigation() {
       <Tabs.Screen name="checklist/[tripId]" options={{ href: null }} />
       <Tabs.Screen name="reservations/[tripId]" options={{ href: null }} />
       <Tabs.Screen name="documents/[tripId]" options={{ href: null }} />
+      <Tabs.Screen name="chat/[userId]" options={{ href: null }} />
       <Tabs.Screen name="traveler/[userId]" options={{ href: null }} />
       <Tabs.Screen name="join/[token]" options={{href:null}}/>
       <Tabs.Screen name="travel-tools/[tripId]" options={{href:null}}/>

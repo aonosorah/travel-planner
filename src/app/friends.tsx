@@ -180,6 +180,7 @@ function FriendsList({ userId }: { userId: string }) {
       {accepted.map(item => <View key={item.friendship.id} style={{ gap: 10, paddingTop: 12, borderTopWidth: 1, borderColor: theme.border }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <Person person={item.person} />
+          {item.person&&<SmallAction label={tr('Message')} disabled={busy} onPress={()=>router.push({pathname:'/chat/[userId]',params:{userId:item.person!.id}})}/>}
           {confirm !== item.friendship.id && <SmallAction label={tr("Remove")} destructive disabled={busy} onPress={() => setConfirm(item.friendship.id)} />}
         </View>
         {confirm === item.friendship.id && <View style={{ gap: 8 }}>
