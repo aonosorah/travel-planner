@@ -72,16 +72,16 @@ function TripMap({tripId,userId}:{tripId:string;userId:string}){
       <Card>
         <Text style={styles.cardTitle}>{tr("Explore the city")}</Text>
         <TextInput accessibilityLabel={tr("City name")} style={styles.input} value={query} onChangeText={setQuery} maxLength={100} placeholder={tr("e.g. Bucharest")} placeholderTextColor={theme.muted} onSubmitEditing={()=>void search()}/>
-        <Button label={searching?'Searching…':'Find city'} disabled={searching||!query.trim()} onPress={()=>void search()}/>
+        <Button label={tr(searching?'Searching…':'Find city')} disabled={searching||!query.trim()} onPress={()=>void search()}/>
         {cities.map(city=><Pressable key={city.id} accessibilityRole="button" onPress={()=>{setCenter({lat:city.lat,lon:city.lon});setCities([]);}} style={{paddingVertical:9,borderTopWidth:1,borderTopColor:theme.border}}><Text style={styles.label}>{city.name}</Text><Text style={styles.subtitle}>{[city.region,city.country].filter(Boolean).join(' · ')}</Text></Pressable>)}
         <Text style={styles.subtitle}>{tr("City search by Open-Meteo / GeoNames. Select an activity below, then tap the map or enter coordinates to save its exact location.")}</Text>
         <Text style={styles.label}>{current&&editable?"Editing: "+current.title:"Choose an itinerary stop to add or edit its location."}</Text>
-        <MapCanvas key={mapVersion} pins={pins} center={center} onPick={onPick}/>
+        <MapCanvas key={mapVersion} pins={pins} center={center} onPick={onPick} readOnly={!editable}/>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
           <Action label={tr("Fit saved places")} onPress={()=>{setCenter(null);setMapVersion(v=>v+1);}}/>
           <Action label={tr("Search places ↗")} onPress={()=>void Linking.openURL('https://www.openstreetmap.org/search?query='+encodeURIComponent(data.trip.destination)).catch(cause=>setError(message(cause)))}/>
         </View>
-        <Text style={styles.subtitle}>{pins.length} {tr("of")} {data.items.length} {tr("activities pinned. Map imagery: © OpenStreetMap contributors.")}</Text>
+        <Text style={styles.subtitle}>{pins.length} {tr("of")} {data.items.length} {tr("activities pinned. Map: OpenFreeMap · © OpenMapTiles · OpenStreetMap contributors.")}</Text>
       </Card>
       {current&&<Card>
         <Text style={styles.cardTitle}>{current.title}</Text>

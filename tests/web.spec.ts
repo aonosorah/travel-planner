@@ -91,7 +91,7 @@ async function stubProject(page:Page, savingsFixture=false){
     return json({message:'Unexpected fixture request: '+method+' '+url.pathname},400);
   });
   // Do not exercise production maps/CDNs during deterministic smoke tests.
-  await page.route(/https:\/\/(?:unpkg\.com|tile\.openstreetmap\.org|geocoding-api\.open-meteo\.com)\//,route=>route.abort());
+  await page.route(/https:\/\/(?:unpkg\.com|tiles\.openfreemap\.org|geocoding-api\.open-meteo\.com)\//,route=>route.abort());
   return calls;
 }
 
@@ -345,4 +345,21 @@ test('direct messages: inbox, send, read and denied stranger',async({page})=>{
   await page.goto('/chat/10000000-0000-4000-8000-000000000099');
   await expect(page.getByText('Conversation unavailable',{exact:true})).toBeVisible();
   await expect(page.getByLabel('Write a message',{exact:true})).toHaveCount(0);
+});
+
+test('map provider failure leaves manual pin controls available',async({page})=>{
+  await stubProject(page);
+  await page.goto('/profile');
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(user.email,{exact:true})).toBeVisible();
+  await page.goto('/trip-map/'+tripId);
+  const frame=page.frameLocator('iframe[title="Interactive itinerary map"]');
+  await expect(frame.getByRole('status')).toContainText('Map unavailable right now');
+  await expect(page.locator('iframe[title="Interactive itinerary map"]')).toHaveAttribute('srcdoc',/https:\/\/tiles\.openfreemap\.org\/styles\/liberty/);
+  await page.getByRole('button',{name:'Add pin',exact:true}).click();
+  await expect(page.getByLabel('Latitude',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('Longitude',{exact:true})).toBeVisible();
+  await assertNoHorizontalScroll(page);
 });

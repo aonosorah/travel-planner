@@ -34,7 +34,7 @@ The corresponding iOS preview requires the appropriate Apple signing/provisionin
 - [ ] Public privacy policy and applicable data protection/legal review, responsible operator and working support contact, retention and backup/deletion procedures, store privacy declarations/data safety form.
 - [ ] User-generated content safety: reporting, blocking, moderation process and support contact; test abuse/spam and rate limits.
 - [ ] Verify deployed Supabase Auth settings, allowed origins, RLS/policies, bucket privacy, upload limits, monitoring, dependency review, backups/restoration, and no privileged secrets in client.
-- [ ] Review OpenStreetMap tile policy and Open-Meteo non-commercial geocoding limits/licensing for intended production usage. Select suitable providers if required; no paid API selected.
+- [ ] Review OpenFreeMap public service availability and Open-Meteo non-commercial geocoding limits/licensing for intended production usage. Select suitable providers if required; no paid API selected.
 - [ ] Final store name/bundle IDs, descriptions, screenshots, age rating, device requirements, developer accounts, signing, store fees, and review requirements verified.
 
 Apple's account-deletion guidance: https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion

@@ -2,9 +2,11 @@ import { createElement,useEffect,useMemo,useRef } from 'react';
 import { View } from 'react-native';
 import { decodeMapPick,mapHtml,type MapCanvasProps } from './map-html';
 import { useAppLayout } from './ui';
+import { useLocale } from './locale';
 export function MapCanvas({pins,center,onPick,readOnly=false}:MapCanvasProps){
+  const {locale}=useLocale();
   const frame=useRef<HTMLIFrameElement|null>(null);
-  const html=useMemo(()=>mapHtml(pins,center,false,readOnly),[pins,center,readOnly]);
+  const html=useMemo(()=>mapHtml(pins,center,false,readOnly,locale==='pt-BR'),[pins,center,readOnly,locale]);
   useEffect(()=>{
     const onMessage=(event:MessageEvent)=>{
       if(event.source!==frame.current?.contentWindow)return;
