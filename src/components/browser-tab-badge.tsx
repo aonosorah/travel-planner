@@ -3,6 +3,7 @@ import {Platform} from 'react-native';
 import {useAuth} from './auth';
 import {unreadCount} from '../lib/notifications';
 import {unreadMessageCount} from '../lib/direct-messages';
+import {unreadGroupCount} from '../lib/chat-extras';
 import {UNREAD_CHANGED} from '../lib/unread-events';
 
 export function BrowserTabBadge(){
@@ -12,18 +13,19 @@ export function BrowserTabBadge(){
     const title=(count:number)=>count>0?'('+count+') Gachi':'Gachi';
     document.title=title(0);
     if(!userId)return;
-    let active=true,running=false,queued=false,notices=0,messages=0;
+    let active=true,running=false,queued=false,notices=0,messages=0,groups=0;
     async function refresh(){
       if(!active)return;
       if(running){queued=true;return;}
       running=true;
       // Independent counts: if one endpoint is temporarily unavailable,
       // retain its last known value while the other can still update.
-      const [n,m]=await Promise.allSettled([unreadCount(userId!),unreadMessageCount(userId!)]);
+      const [n,m,g]=await Promise.allSettled([unreadCount(userId!),unreadMessageCount(userId!),unreadGroupCount()]);
       if(!active)return;
       if(n.status==='fulfilled')notices=n.value;
       if(m.status==='fulfilled')messages=m.value;
-      document.title=title(notices+messages);
+      if(g.status==='fulfilled')groups=g.value;
+      document.title=title(notices+messages+groups);
       running=false;
       if(queued){queued=false;void refresh();}
     }

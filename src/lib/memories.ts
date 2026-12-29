@@ -68,3 +68,17 @@ export async function deleteMemory(tripId:string,photo:Memory){
   const record=await db.from('trip_memories').delete().eq('trip_id',tripId).eq('id',photo.id).select('id').single();
   if(record.error)throw record.error;
 }
+
+export async function loadMemoryTimeline(userId:string){
+  const trips=await listAlbums(userId);if(!trips.length)return [];
+  const db=client(),rows:Omit<Memory,'url'>[]=[];
+  for(let i=0;i<trips.length;i+=50){
+    const r=await db.from('trip_memories').select('id,trip_id,author_id,object_path,caption,created_at').in('trip_id',trips.slice(i,i+50).map(t=>t.id)).order('created_at',{ascending:false}).limit(30);
+    if(r.error)throw r.error;rows.push(...(r.data??[]) as Omit<Memory,'url'>[]);
+  }
+  const recent=rows.sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,30);
+  if(!recent.length)return [];
+  const signed=await db.storage.from(bucket).createSignedUrls(recent.map(r=>r.object_path),300);if(signed.error)throw signed.error;
+  const urls=new Map((signed.data??[]).filter(r=>!r.error&&r.signedUrl).map(r=>[r.path,r.signedUrl]));
+  return recent.map(r=>({...r,url:urls.get(r.object_path)??null,destination:trips.find(t=>t.id===r.trip_id)?.destination??''}));
+}

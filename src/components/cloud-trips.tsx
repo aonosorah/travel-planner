@@ -1,3 +1,4 @@
+import {daysUntil} from '../lib/travel-together';
 import { TripShare } from './trip-share';
 import { useLocale } from './locale';
 import { NotificationBell } from './notification-bell';
@@ -111,9 +112,12 @@ export default function CloudTrips({ userId, onLocal }: { userId: string; onLoca
         </View>
       </View>
       {context !== 'discover' && <Text style={styles.subtitle}>{members.length + 1} {tr("participant")}{members.length ? 's' : ''}{members.length ? ' · ' + [name(trip.owner_id), ...members.map(m => name(m.user_id))].join(', ') : ''}</Text>}
+      {context !== 'discover' && (daysUntil(trip.starts_on)??-1)>=0&&<Text style={{color:theme.accent,fontWeight:'700'}}>{daysUntil(trip.starts_on)} {t('days to go')}</Text>}
       {context === 'member' && <Text style={{ color: theme.accent, fontWeight: '700' }}>{tr("You are going!")}</Text>}
       {context !== 'discover' && <ResponsiveGrid minItemWidth={compact?106:135} maxColumns={4} gap={10}>
         {([
+          {label:'Plan together',icon:'users',route:'/together/[tripId]'},
+          {label:'Trip group chat',icon:'message-circle',route:'/group-chat/[tripId]'},
           {label:'Itinerary',icon:'calendar',route:'/itinerary/[tripId]'},
           {label:'Trip map',icon:'map',route:'/trip-map/[tripId]'},
           {label:'Budget',icon:'pie-chart',route:'/budget/[tripId]'},

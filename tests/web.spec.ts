@@ -9,8 +9,8 @@ const user={id:owner,email:'tester@example.invalid',aud:'authenticated',role:'au
 const b64=(value:unknown)=>btoa(JSON.stringify(value)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 
 const friend='10000000-0000-4000-8000-000000000002';
-async function stubProject(page:Page, savingsFixture=false,friendFixture=false,noticeFixture={unread:0}){
-  const trips=[{id:tripId,owner_id:owner,destination:'Seoul, South Korea',travel_window:'April 2028',starts_on:null,ends_on:null,visibility:'friends',open_to_friends:true,created_at:'2026-01-01T00:00:00Z'}];
+async function stubProject(page:Page, savingsFixture=false,friendFixture=false,noticeFixture={unread:0}, togetherFixture=false){
+  const trips:Array<{id:string;owner_id:string;destination:string;travel_window:string|null;starts_on:string|null;ends_on:string|null;visibility:string;open_to_friends:boolean;created_at:string}>=[{id:tripId,owner_id:owner,destination:'Seoul, South Korea',travel_window:'April 2028',starts_on:null,ends_on:null,visibility:'friends',open_to_friends:true,created_at:'2026-01-01T00:00:00Z'}];
   const calls:string[]=[];
   const friendTwo='10000000-0000-4000-8000-000000000003';
   const friendThree='10000000-0000-4000-8000-000000000004';
@@ -20,9 +20,15 @@ async function stubProject(page:Page, savingsFixture=false,friendFixture=false,n
     {id:'60000000-0000-4000-8000-000000000003',requester_id:owner,recipient_id:friendThree,status:'pending',created_at:'2026-12-20T10:00:00Z'},
   ]:[];
   const chatRows=[{id:'50000000-0000-4000-8000-000000000001',sender_id:friend,recipient_id:owner,body:'Seoul together?',created_at:'2026-12-20T10:00:00Z',read_at:null as string|null}];
+  const polls:Record<string,unknown>[]=[],pollVotes:Record<string,unknown>[]=[],groupRows:Record<string,unknown>[]=[],reactions:Record<string,unknown>[]=[],groupReads:Record<string,unknown>[]=[];
+  if(togetherFixture)groupRows.push({id:'51000000-0000-4000-8000-000000000001',trip_id:tripId,sender_id:friend,body:'Group hello',created_at:'2026-12-20T10:00:00Z'});
   let vote:string|null=null;
   let shared=false;
   const passport=new Map<string,{user_id:string;section:string;shared:boolean;entries:string[]}>();
+  if(togetherFixture){
+    passport.set(owner+':wishlist',{user_id:owner,section:'wishlist',shared:false,entries:['Scotland','Brazil']});
+    passport.set(friend+':wishlist',{user_id:friend,section:'wishlist',shared:true,entries:['scotland']});
+  }
   let profile={id:owner,username:'gachi_test',display_name:'Test traveler',bio:null,home_base:null,dream_destination:null,travel_style:null,avatar_path:null};
   await page.route('https://gachi-test.invalid/**',async route=>{
     const req=route.request(),url=new URL(req.url()),method=req.method();
@@ -44,6 +50,8 @@ async function stubProject(page:Page, savingsFixture=false,friendFixture=false,n
     }
     if(url.pathname==='/auth/v1/user')return json(user);
     if(url.pathname==='/auth/v1/logout')return route.fulfill({status:204,headers});
+    if(url.pathname.startsWith('/storage/v1/object/gachi-chat-photos/')){calls.push('POST chat photo');return json({Key:url.pathname.split('/object/')[1]},200);}
+    if(url.pathname.startsWith('/storage/v1/object/sign/gachi-chat-photos/'))return json({signedURL:'/object/sign/gachi-chat-photos/photo.png?token=mock'});
     const table=url.pathname.split('/').at(-1);
     calls.push(method+' '+table);
     if(table==='trips'){
@@ -52,6 +60,7 @@ async function stubProject(page:Page, savingsFixture=false,friendFixture=false,n
         trips.push({...trips[0],...data,id:'20000000-0000-4000-8000-000000000002'});
         return route.fulfill({status:201,headers});
       }
+      if(method==='PATCH'){const row=trips.find(t=>'eq.'+t.id===url.searchParams.get('id'));if(row)Object.assign(row,req.postDataJSON());return json({id:row?.id});}
       if(method==='DELETE'){
         const id=url.searchParams.get('id')?.replace(/^eq\./,'');
         const index=trips.findIndex(t=>t.id===id);
@@ -69,8 +78,11 @@ async function stubProject(page:Page, savingsFixture=false,friendFixture=false,n
       if(method==='DELETE'&&row){friendRows.splice(friendRows.indexOf(row),1);return json({id});}
       if(method==='GET')return json(friendRows);
     }
+    if(togetherFixture&&table==='trip_members')return json([{trip_id:tripId,user_id:friend}]);
     if(table==='profiles'){
       if(method==='PATCH'){profile={...profile,...req.postDataJSON()};return json({id:owner});}
+      if(togetherFixture&&url.searchParams.get('id')==='eq.'+friend)return json({...profile,id:friend,display_name:'Bestie',username:'bestie'});
+      if(togetherFixture&&url.searchParams.get('id')?.startsWith('in.'))return json([profile,{...profile,id:friend,display_name:'Bestie',username:'bestie'}]);
       if(friendFixture&&url.searchParams.get('id')?.startsWith('in.'))return json([
         {...profile,id:friend,username:'bestie',display_name:'Bestie'},
         {...profile,id:friendTwo,username:'another',display_name:'Another traveler'},
@@ -85,14 +97,39 @@ async function stubProject(page:Page, savingsFixture=false,friendFixture=false,n
     }
     if(table==='direct_message_history')return json(req.postDataJSON().peer===friend?[...chatRows].reverse():[]);
     if(table==='mark_direct_messages_read'){for(const row of chatRows)if(row.recipient_id===owner&&req.postDataJSON().message_ids.includes(row.id))row.read_at=new Date().toISOString();return json(null);}
-    if(table==='direct_messages'&&method==='POST'){chatRows.push({...req.postDataJSON(),id:'50000000-0000-4000-8000-'+String(chatRows.length+1).padStart(12,'0'),created_at:new Date().toISOString(),read_at:null});return route.fulfill({status:201,headers});}
+    if(table==='direct_messages'&&method==='POST'){if(req.postDataJSON().image_path)calls.push('POST direct message with photo');chatRows.push({...req.postDataJSON(),id:'50000000-0000-4000-8000-'+String(chatRows.length+1).padStart(12,'0'),created_at:new Date().toISOString(),read_at:null});return route.fulfill({status:201,headers});}
+    if(table==='unread_group_chat_count')return json(groupRows.filter(r=>r.sender_id!==owner&&!groupReads.some(x=>x.message_id===r.id)).length);
+    if(table==='trip_chat_reads'){if(method==='POST'){const body=req.postDataJSON();groupReads.push(...(Array.isArray(body)?body:[body]));return route.fulfill({status:201,headers});}return json(groupReads);}
+    if(table==='trip_polls'){
+      if(method==='POST'){polls.push({...req.postDataJSON(),id:'80000000-0000-4000-8000-000000000001',closed:false,created_at:new Date().toISOString()});return route.fulfill({status:201,headers});}
+      if(method==='PATCH'){Object.assign(polls[0],req.postDataJSON());return json({id:polls[0].id});}
+      return json(polls);
+    }
+    if(table==='trip_poll_votes'){
+      const same=(r:Record<string,unknown>)=>['poll_id','user_id','option_index'].every(k=>'eq.'+r[k]===url.searchParams.get(k));
+      if(method==='PATCH'){const row=pollVotes.find(same);if(row)Object.assign(row,req.postDataJSON());return json(row?[row]:[]);}
+      if(method==='POST'){pollVotes.push(req.postDataJSON());return route.fulfill({status:201,headers});}
+      if(method==='DELETE'){const idx=pollVotes.findIndex(same);if(idx>=0)pollVotes.splice(idx,1);return json([]);}
+      return json(pollVotes);
+    }
+    if(table==='trip_chat_messages'){
+      if(method==='POST'){groupRows.push({...req.postDataJSON(),id:'51000000-0000-4000-8000-'+String(groupRows.length+1).padStart(12,'0'),created_at:new Date().toISOString()});return route.fulfill({status:201,headers});}
+      return json(url.searchParams.get('trip_id')==='eq.'+tripId?[...groupRows].reverse():[]);
+    }
+    if(table==='dm_reactions'||table==='group_reactions'){
+      if(method==='POST'){reactions.push(req.postDataJSON());return route.fulfill({status:201,headers});}
+      return json(reactions);
+    }
+    if(table==='chat_typing')return method==='POST'?route.fulfill({status:201,headers}):json([]);
     if(table==='notifications'&&method==='PATCH'){noticeFixture.unread=0;return json([]);}
     if(table==='notifications'&&method==='GET')return json(Array.from({length:noticeFixture.unread},(_,i)=>({id:'70000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),recipient_id:owner,actor_id:null,trip_id:null,event_type:'friend_request',is_read:false,created_at:'2026-12-20T10:00:00Z'})));
     if(table==='my_blocked_users')return json([]);
     if(table==='profile_passport_sections'){
       if(method==='POST'){const row=req.postDataJSON();passport.set(row.user_id+':'+row.section,row);return route.fulfill({status:201,headers});}
       const target=url.searchParams.get('user_id')?.replace(/^eq\./,'');
-      return json([...passport.values()].filter(r=>r.user_id===target));
+      const section=url.searchParams.get('section')?.replace(/^eq\./,'');
+      const entries=[...passport.values()].filter(r=>r.user_id===target&&(!section||r.section===section));
+      return json(entries);
     }
     if(table==='passport_friend_count')return json(2);
     if(table==='rotate_trip_link'){shared=true;return json(inviteToken);}
@@ -107,8 +144,8 @@ async function stubProject(page:Page, savingsFixture=false,friendFixture=false,n
     if(savingsFixture&&method==='GET'){
       const personal={id:'budget-personal',trip_id:tripId,title:'Flight',category:'transport',currency:'BRL',planned_minor:300000,actual_minor:350000,created_at:'2026-01-01T00:00:00Z'};
       if(table==='trip_personal_expenses')return json([personal,{...personal,id:'budget-euro',currency:'EUR',planned_minor:10000,actual_minor:0}]);
-      if(table==='trip_shared_expenses')return json([{...personal,id:'budget-hotel',title:'Hotel',currency:'BRL',planned_minor:400000,actual_minor:0,created_by:owner,paid_by:null}]);
-      if(table==='trip_expense_shares')return json([{expense_id:'budget-hotel',user_id:owner,planned_minor:200000,actual_minor:0}]);
+      if(table==='trip_shared_expenses')return json([{...personal,id:'budget-hotel',title:'Hotel',currency:'BRL',planned_minor:400000,actual_minor:togetherFixture?40000:0,created_by:owner,paid_by:togetherFixture?friend:null}]);
+      if(table==='trip_expense_shares')return json([{expense_id:'budget-hotel',user_id:owner,planned_minor:200000,actual_minor:togetherFixture?20000:0},...(togetherFixture?[{expense_id:'budget-hotel',user_id:friend,planned_minor:200000,actual_minor:20000}]:[])]);
     }
     if(method==='GET'&&[
       'friendships','trip_members','trip_join_requests','trip_invitations','itinerary_items',
@@ -496,4 +533,93 @@ test('browser tab title: combined unread count, polling, read and sign out',asyn
   await expect(page).toHaveTitle('Gachi');
   await page.clock.fastForward(15000);
   await expect(page).toHaveTitle('Gachi');
+});
+
+
+test('travel together: dates, availability poll, group reply and unread title',async({page})=>{
+  const calls=await stubProject(page,false,false,{unread:0},true);
+  await page.goto('/profile');
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page).toHaveTitle('(2) Gachi');
+  await openTab(page,'Trips');
+  await page.getByRole('button',{name:'Plan together',exact:true}).click();
+  await page.getByLabel('Departure date (YYYY-MM-DD)',{exact:true}).fill('2028-04-12');
+  await page.getByRole('button',{name:'Save trip dates',exact:true}).click();
+  await expect(page.getByText(/days to go/)).toBeVisible();
+  await page.getByRole('button',{name:'dates',exact:true}).click();
+  await page.getByLabel('Poll question',{exact:true}).fill('Best departure date?');
+  await page.getByLabel('Poll options',{exact:true}).fill('2028-04-12\n2028-04-19');
+  await page.getByRole('button',{name:'Publish poll',exact:true}).click();
+  const poll=page.getByText('Best departure date?',{exact:true}).locator('..');
+  await expect(poll.getByText('0/2 available').first()).toBeVisible();
+  await poll.getByRole('button',{name:'yes',exact:true}).first().click();
+  await expect(poll.getByText('1/2 available',{exact:true})).toBeVisible();
+  await poll.getByRole('button',{name:'Close poll',exact:true}).click();
+  await expect(poll.getByRole('button',{name:'Reopen poll',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Trip group chat',exact:true}).filter({visible:true}).last().click();
+  const groupHello=page.getByText('Group hello',{exact:true}).filter({visible:true});
+  await expect(groupHello).toBeVisible();
+  await expect(page).toHaveTitle('(1) Gachi');
+  await page.getByRole('button',{name:'Reply',exact:true}).filter({visible:true}).first().click();
+  await expect(page.getByText('Replying to',{exact:true})).toBeVisible();
+  await page.getByLabel('Write a message',{exact:true}).fill('Let us go!');
+  await page.getByLabel('Write a message',{exact:true}).press('Enter');
+  await expect(page.getByText('Let us go!',{exact:true})).toBeVisible();
+  expect(calls).toContain('POST trip_chat_messages');
+  const replyBubble=page.getByText('Let us go!',{exact:true}).locator('../../..');
+  await replyBubble.getByRole('button',{name:'React',exact:true}).click();
+  await replyBubble.getByRole('button',{name:'React 👍',exact:true}).click();
+  await expect.poll(()=>calls.includes('POST group_reactions')).toBe(true);
+  expect(calls).toContain('POST trip_poll_votes');
+  await assertNoHorizontalScroll(page);
+  await page.goto('/group-chat/'+otherTrip);
+  await expect(page.getByText('Conversation unavailable',{exact:true})).toBeVisible();
+});
+
+
+test('travel passport: match shared wish, private own list, dream map and stamps',async({page})=>{
+  await stubProject(page,false,false,{unread:0},true);
+  await page.goto('/profile');
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(user.email,{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'My travel passport',exact:true}).click();
+  await page.getByLabel('Search country or territory').fill('Brazil');
+  await page.getByRole('button',{name:'+ Brazil',exact:true}).click();
+  await expect(page.getByText('First stamp',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Show dream map',exact:true}).click();
+  await page.getByRole('button',{name:'Locate Brazil',exact:true}).click();
+  await expect(page.getByText('1. Brazil',{exact:true})).toBeVisible();
+  await page.goto('/traveler/'+friend);
+  await expect(page.getByText('Travel Match!',{exact:true})).toBeVisible();
+  await expect(page.getByText('Destinations you both want to visit',{exact:true})).toBeVisible();
+  await assertNoHorizontalScroll(page);
+});
+
+
+test('shared expense balances and private chat photo attachment',async({page})=>{
+  const calls=await stubProject(page,true,false,{unread:0},true);
+  await page.goto('/profile');
+  await page.getByLabel('Email',{exact:true}).fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(user.email,{exact:true})).toBeVisible();
+  await page.goto('/budget/'+tripId);
+  const balances=page.getByText('Who owes whom',{exact:true}).locator('..');
+  await expect(balances.getByText('You → Bestie',{exact:true})).toBeVisible();
+  await expect(balances.getByText('BRL 200.00',{exact:true})).toBeVisible();
+  await page.goto('/chat/'+friend);
+  await expect(page.getByLabel('Write a message',{exact:true})).toBeVisible();
+  const chooserPromise=page.waitForEvent('filechooser');
+  await page.getByRole('button',{name:'Attach photo',exact:true}).click();
+  const chooser=await chooserPromise;
+  await chooser.setFiles('assets/favicon.png');
+  await expect(page.getByRole('button',{name:'Remove photo',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Send message',exact:true}).click();
+  await expect.poll(()=>calls.includes('POST direct message with photo')).toBe(true);
+  expect(calls).toContain('POST chat photo');
+  await expect(page.getByRole('button',{name:'Remove photo',exact:true})).toHaveCount(0);
 });

@@ -9,6 +9,8 @@ import {TravelerAvatar} from '../../components/traveler-avatar';
 import {Button,Card,EmptyState,Screen,useAppStyles} from '../../components/ui';
 import {history,inbox,markRead,sendMessage,type Conversation,type DirectMessage} from '../../lib/direct-messages';
 import {message} from '../../lib/profiles';
+import {ChatActions,ChatContent,ChatComposerExtras,useChatExtras} from '../../components/chat-extras';
+import {uploadChatPhoto,removeChatPhoto} from '../../lib/chat-extras';
 
 export default function Chat(){
   const {session}=useAuth(),{userId}=useLocalSearchParams<{userId:string}>(),{t}=useLocale();
@@ -42,12 +44,14 @@ function Thread({peer,self}:{peer:string;self:string}){
     if(Platform.OS==='web')document.addEventListener('visibilitychange',onVisible);
     return()=>{focused.current=false;generation.current++;clearInterval(timer);if(Platform.OS==='web')document.removeEventListener('visibilitychange',onVisible);};
   },[refresh]));
+  const extras=useChatExtras('dm',peer,self,[...older,...rows]);
   async function send(){
-    if(lock.current||!person||!draft.trim())return;
+    if(lock.current||!person||(!draft.trim()&&!extras.photo))return;
     lock.current=true;setSending(true);setError('');
     const version=generation.current;
-    try{await sendMessage(self,peer,draft);if(focused.current&&version===generation.current){setDraft('');atBottom.current=true;await refresh();scroll.current?.scrollToEnd({animated:true});}}
-    catch(cause){if(focused.current&&version===generation.current)setError(message(cause));}
+    let path:string|null=null;
+    try{if(extras.photo)path=await uploadChatPhoto('dm',self,peer,extras.photo.base64);await sendMessage(self,peer,draft,extras.reply?.id,path);extras.sent();path=null;if(focused.current&&version===generation.current){setDraft('');atBottom.current=true;await refresh();scroll.current?.scrollToEnd({animated:true});}}
+    catch(cause){if(path)void removeChatPhoto(path);if(focused.current&&version===generation.current)setError(message(cause));}
     finally{lock.current=false;setSending(false);}
   }
   function handleComposerKey(event:TextInputKeyPressEvent){
@@ -83,14 +87,15 @@ function Thread({peer,self}:{peer:string;self:string}){
           return <View key={row.id} style={{gap:9}}>
             {(!previous||new Date(previous.created_at).toLocaleDateString(locale,{dateStyle:'medium'})!==day)&&<Text style={{textAlign:'center',color:theme.muted,fontSize:12}}>{day}</Text>}
             <View style={{alignSelf:own?'flex-end':'flex-start',maxWidth:'87%',minWidth:72,backgroundColor:own?theme.accent:theme.background,borderColor:own?theme.accent:theme.border,borderWidth:1,borderRadius:18,borderBottomRightRadius:own?5:18,borderBottomLeftRadius:own?18:5,paddingHorizontal:14,paddingVertical:10,gap:5}}>
-              <Text selectable style={{color:own?theme.onAccent:theme.ink,fontSize:15,lineHeight:22}}>{row.body}</Text>
+              <ChatContent post={row} reply={all.find(m=>m.id===row.reply_to)} own={own}/>
               <Text style={{color:own?theme.onAccent:theme.muted,fontSize:10,alignSelf:'flex-end'}}>{date.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'})}{own?' · '+t(row.read_at?'Read':'Sent'):''}</Text>
             </View>
+            <View style={{alignSelf:own?'flex-end':'flex-start'}}><ChatActions post={row} extras={extras} self={self}/></View>
           </View>;
         })}
         </ScrollView>
       </Card>
-      <Card><TextInput accessibilityLabel={t('Write a message')} multiline maxLength={2000} value={draft} onChangeText={setDraft} onKeyPress={Platform.OS==='web'?handleComposerKey:undefined} editable={!sending} placeholder={t('Write a message')} placeholderTextColor={theme.muted} style={[styles.input,{minHeight:66,maxHeight:144,textAlignVertical:'top'}]}/><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12}}><Text style={styles.subtitle}>{draft.length}/2000</Text><Button label={t(sending?'Sending…':'Send message')} onPress={send} disabled={sending||!draft.trim()}/></View></Card>
+      <Card>{extras.typing.length>0&&<Text style={styles.subtitle}>{name} {t('is typing…')}</Text>}<ChatComposerExtras extras={extras} busy={sending}/><TextInput accessibilityLabel={t('Write a message')} multiline maxLength={2000} value={draft} onChangeText={v=>{setDraft(v);extras.changed(v);}} onKeyPress={Platform.OS==='web'?handleComposerKey:undefined} editable={!sending} placeholder={t('Write a message')} placeholderTextColor={theme.muted} style={[styles.input,{minHeight:66,maxHeight:144,textAlignVertical:'top'}]}/><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12}}><Text style={styles.subtitle}>{draft.length}/2000</Text><Button label={t(sending?'Sending…':'Send message')} onPress={send} disabled={sending||(!draft.trim()&&!extras.photo)}/></View></Card>
     </>}
     {error?<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>:null}
   </Screen>;

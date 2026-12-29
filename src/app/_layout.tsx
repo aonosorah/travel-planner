@@ -81,6 +81,8 @@ function Navigation() {
       <Tabs.Screen name="checklist/[tripId]" options={{ href: null }} />
       <Tabs.Screen name="reservations/[tripId]" options={{ href: null }} />
       <Tabs.Screen name="documents/[tripId]" options={{ href: null }} />
+      <Tabs.Screen name="together/[tripId]" options={{ href: null }} />
+      <Tabs.Screen name="group-chat/[tripId]" options={{ href: null }} />
       <Tabs.Screen name="chat/[userId]" options={{ href: null }} />
       <Tabs.Screen name="traveler/[userId]" options={{ href: null }} />
       <Tabs.Screen name="join/[token]" options={{href:null}}/>

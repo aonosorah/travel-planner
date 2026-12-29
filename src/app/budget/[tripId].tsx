@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { useAuth } from '../../components/auth';
 import { useTheme } from '../../components/theme';
 import { Button, Card, EmptyState, Heading, Screen, useAppStyles } from '../../components/ui';
-import { budgetTotals, categories, currencies, formatMoney, inputAmount, parseMinor, scale, loadBudget, removeExpense, savePersonal, saveShared, type BudgetData, type Currency, type Expense, type SharedExpense, type ExpenseForm } from '../../lib/budget';
+import { expenseDebts, budgetTotals, categories, currencies, formatMoney, inputAmount, parseMinor, scale, loadBudget, removeExpense, savePersonal, saveShared, type BudgetData, type Currency, type Expense, type SharedExpense, type ExpenseForm } from '../../lib/budget';
 
 const blank: ExpenseForm = { title:'', category:'other',currency:'BRL',planned:'',actual:'' };
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -145,6 +145,10 @@ function Budget({tripId,userId}:{tripId:string;userId:string}) {
         </Card>;
       })}
       <SavingsCalculator data={data} userId={userId}/>
+      <Card><Text style={styles.cardTitle}>{tr('Who owes whom')}</Text><Text style={styles.subtitle}>{tr('Actual shared expenses with a known payer, before any repayments. Currencies are kept separate.')}</Text>
+      {!expenseDebts(data).length&&<Text style={styles.subtitle}>{tr('No balances to show yet.')}</Text>}
+      {expenseDebts(data).map(d=><View key={d.currency+d.from+d.to} style={{padding:12,backgroundColor:theme.accentSoft,borderRadius:12,gap:4}}><Text style={styles.label}>{name(d.from)} → {name(d.to)}</Text><Text style={{color:theme.accent,fontSize:22,fontWeight:'700'}}>{formatMoney(d.minor,d.currency)}</Text></View>)}
+      </Card>
       <Card>
         <Text style={styles.cardTitle}>{editing?'Edit expense':tr("Add expense")}</Text>
         <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>

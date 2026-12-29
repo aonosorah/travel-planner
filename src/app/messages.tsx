@@ -9,6 +9,7 @@ import {TravelerAvatar} from '../components/traveler-avatar';
 import {Button,Card,EmptyState,Heading,Screen,useAppStyles} from '../components/ui';
 import {inbox,type Conversation} from '../lib/direct-messages';
 import {message} from '../lib/profiles';
+import {listAlbums,type AlbumTrip} from '../lib/memories';
 
 export default function Messages(){
   const {session,loading}=useAuth(),{t}=useLocale();
@@ -17,6 +18,7 @@ export default function Messages(){
 }
 function Inbox({self}:{self:string}){
   const {theme}=useTheme(),{t,locale}=useLocale(),styles=useAppStyles();
+  const [groups,setGroups]=useState<AlbumTrip[]>([]);
   const [rows,setRows]=useState<Conversation[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
   useFocusEffect(useCallback(()=>{
     let active=true,busy=false;
@@ -26,14 +28,15 @@ function Inbox({self}:{self:string}){
       catch(cause){if(active){setRows([]);setError(message(cause));}}
       finally{busy=false;if(active)setLoading(false);}
     }
-    setLoading(true);void refresh();
+    setLoading(true);void refresh();void listAlbums(self).then(r=>{if(active)setGroups(r);}).catch(()=>{if(active)setGroups([]);});
     const timer=setInterval(refresh,8000);
     return()=>{active=false;clearInterval(timer);};
-  },[]));
+  },[self]));
   const unread=rows.reduce((n,row)=>n+Number(row.unread_count),0);
   return <Screen>
     <Heading title={t('Messages')} subtitle={t('Plan together, one message at a time.')}/>
     {loading?<ActivityIndicator color={theme.accent}/>:error?<Text accessibilityRole="alert" style={{color:theme.danger}}>{error}</Text>:<>
+      {groups.length>0&&<Card><Text style={styles.cardTitle}>{t('Trip group chats')}</Text>{groups.map(g=><Pressable key={g.id} accessibilityRole="button" accessibilityLabel={t('Trip group chat')+' · '+g.destination} onPress={()=>router.push({pathname:'/group-chat/[tripId]',params:{tripId:g.id}})} style={{flexDirection:'row',alignItems:'center',gap:10,padding:10,backgroundColor:theme.background,borderRadius:12}}><Feather name="users" size={22} color={theme.accent}/><Text style={[styles.label,{flex:1}]}>{g.destination}</Text><Feather name="chevron-right" size={18} color={theme.muted}/></Pressable>)}</Card>}
       {unread>0&&<Text style={{color:theme.accent,fontWeight:'700'}}>{unread} {t(unread===1?'unread message':'unread messages')}</Text>}
       {!rows.length?<><EmptyState title={t('No conversations yet')} description={t('Add a friend to start chatting.')}/><Button label={t('Find friends')} onPress={()=>router.navigate('/friends')}/></>:<Card style={{gap:0,padding:0}}>
         {rows.map((row,index)=>{

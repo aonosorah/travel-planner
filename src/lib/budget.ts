@@ -109,3 +109,17 @@ export function budgetTotals(data: BudgetData, userId:string) {
   }
   return [...totals.entries()];
 }
+
+export function expenseDebts(data:BudgetData){
+  const pairs=new Map<string,{from:string;to:string;currency:Currency;minor:number}>();
+  for(const expense of data.shared){
+    if(!expense.paid_by||expense.actual_minor<=0)continue;
+    for(const share of data.shares.filter(s=>s.expense_id===expense.id)){
+      if(!share.user_id||share.user_id===expense.paid_by||share.actual_minor<=0)continue;
+      const [a,b]=[share.user_id,expense.paid_by].sort(),key=expense.currency+':'+a+':'+b;
+      const row=pairs.get(key)??{from:a,to:b,currency:expense.currency,minor:0};
+      row.minor+=share.user_id===a?share.actual_minor:-share.actual_minor;pairs.set(key,row);
+    }
+  }
+  return [...pairs.values()].filter(x=>x.minor!==0).map(x=>x.minor>0?x:{...x,from:x.to,to:x.from,minor:-x.minor});
+}
